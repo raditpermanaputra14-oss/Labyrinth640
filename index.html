@@ -30,6 +30,19 @@
   #crosshair:before,#crosshair:after{content:"";position:absolute;background:#d9eaff;border-radius:2px}
   #crosshair:before{width:10px;height:1px;top:4px}#crosshair:after{height:10px;width:1px;left:4px}
   #controls{position:absolute;left:16px;right:16px;bottom:max(15px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none} #interactBtn{pointer-events:auto;touch-action:manipulation;min-width:112px}
+  #dangerSignal{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:54px;padding:5px 7px;margin-right:0;border:1px solid #ffffff25;border-radius:9px;background:#06101bbd;pointer-events:none;opacity:.95}
+  .signal-caption{font-size:8px;line-height:1;letter-spacing:.12em;color:#aebed0;font-weight:800}
+  .signal-bars{height:22px;display:flex;align-items:flex-end;gap:3px}
+  .signal-bars i{display:block;width:5px;border-radius:2px 2px 1px 1px;background:#ffffff20;height:4px;transition:background .12s,box-shadow .12s}
+  .signal-bars i:nth-child(1){height:5px}.signal-bars i:nth-child(2){height:9px}.signal-bars i:nth-child(3){height:13px}.signal-bars i:nth-child(4){height:17px}.signal-bars i:nth-child(5){height:21px}
+  #dangerSignal.level-1 .signal-bars i:nth-child(-n+1){background:#ffd34e;box-shadow:0 0 5px #ffd34e88}
+  #dangerSignal.level-2 .signal-bars i:nth-child(-n+2){background:#f4f6fa;box-shadow:0 0 5px #ffffff66}
+  #dangerSignal.level-3 .signal-bars i:nth-child(-n+3){background:#ffd34e;box-shadow:0 0 5px #ffd34e88}
+  #dangerSignal.level-4 .signal-bars i:nth-child(-n+4){background:#ffd34e;box-shadow:0 0 6px #ffd34eaa}
+  #dangerSignal.level-5{border-color:#ff3434aa;animation:signalShake .16s infinite alternate}
+  #dangerSignal.level-5 .signal-caption{color:#ff5555}
+  #dangerSignal.level-5 .signal-bars i{background:#ff2424;box-shadow:0 0 7px #ff2424}
+  @keyframes signalShake{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
   #stick{width:112px;height:112px;border:1px solid #9db4d866;background:#09111d88;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
   #knob{position:absolute;width:46px;height:46px;border-radius:50%;background:#b8d7f055;border:1px solid #c8e5ff99;left:32px;top:32px}
   #lookhint{display:none}
@@ -96,7 +109,12 @@
   <div id="inventoryPanel" aria-live="polite"><h3>🎒 PERSEDIAAN</h3><div class="inv-row"><span>🔋 Baterai lampu</span><span class="inv-count" id="invLamp">0/5</span></div><div class="inv-row"><span>🟡 Baterai senter kuning</span><span class="inv-count" id="invYellow">0</span></div><div class="inv-row"><span>🗝 Kunci</span><span class="inv-count" id="invKeys">Belum ada</span></div><button id="inventoryClose">TUTUP</button></div>
   <div id="controls">
     <div id="stick"><div id="knob"></div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div id="interactionActions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div><button id="interactBtn" style="display:none">INTERAKSI</button><p id="lookhint">Geser sisi kanan layar untuk melihat</p></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div id="interactionActions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div>
+      <div id="dangerSignal" class="level-0" data-level="0" aria-label="Tidak ada sinyal" title="Deteksi bahaya">
+        <span class="signal-caption">DETEKSI</span>
+        <span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+      <button id="interactBtn" style="display:none">INTERAKSI</button><p id="lookhint">Geser sisi kanan layar untuk melihat</p></div>
   </div>
   <div id="message"></div>
 </div>
@@ -127,7 +145,7 @@ const yellowFlashlight=new THREE.SpotLight(0xffd52a,105,23,Math.PI/4,.52,1.25);y
 const glow=new THREE.PointLight(0x3bff9a,2.5,12);scene.add(glow);
 const world=new THREE.Group();scene.add(world);
 const N=61,CELL=3.1,WALL=3.5;let grid=[],mapNo=1,yaw=0,pitch=0,started=false,won=false,flashOn=false,yellowOn=false,whiteCharge=100,whiteReload=0,yellowCharge=0,yellowBatteryStock=0,lampBatteryStock=0,keysOwned=new Set(),doors=[],drawers=[],nearest=null,openedDrawer=null,wallLamps=[],monsters=[],lootChest=null;
-let explored=new Set(),welcomeActive=false,welcomeTransition=false,welcomePaused=false,welcomePending=false,welcomeDelay=0,welcomeRemaining=5,welcomeLast=0,monsterTick=0;
+let explored=new Set(),welcomeActive=false,welcomeTransition=false,welcomePaused=false,welcomePending=false,welcomeDelay=0,welcomeRemaining=5,welcomeLast=0,monsterTick=0,dangerSignalTick=0;
 let unreadMessages=0,endStateHandled=false;let online=false,isHost=false,roomCode='',playerId=crypto.randomUUID(),nickname='',roomChannel=null,roomExpiresAt=0,roomPoll=null,netTick=0,lastNetSent=0,lastHeartbeat=0,remotePlayers=new Map(),spawnBarrier=null,onlineRoom=null,sharedKeys=new Set(),sharedExplored=new Set(),lastRoomWrite=0,lastMonsterSync=0,gameEndingSent=false,expiryHandled=false;
 const remoteGroup=new THREE.Group();scene.add(remoteGroup);
 function onlineInfo(text){const el=document.getElementById('onlineInfo');el.innerHTML=text;el.style.display='block'}
@@ -498,6 +516,30 @@ function findPath(sx,sz,tx,tz){
  let cur=[tx,tz],path=[];while(cur&&!(cur[0]===sx&&cur[1]===sz)){path.push(cur);cur=prev.get(keyAt(cur[0],cur[1]));}
  path.reverse();return {next:path[0]||null,length:path.length};
 }
+function updateDangerSignal(now){
+ if(now-dangerSignalTick<300)return;
+ dangerSignalTick=now;
+ let nearestPath=Infinity;
+ const playerCell=cellFromWorld(camera.position.x,camera.position.z);
+ for(const m of monsters){
+  if(m.eliminated||!m.group.visible)continue;
+  const monsterCell=cellFromWorld(m.group.position.x,m.group.position.z);
+  const route=findPath(playerCell[0],playerCell[1],monsterCell[0],monsterCell[1]);
+  if(route&&route.length<nearestPath)nearestPath=route.length;
+ }
+ let level=0;
+ if(nearestPath<=14)level=5;
+ else if(nearestPath<=19)level=4;
+ else if(nearestPath<=24)level=3;
+ else if(nearestPath<=29)level=2;
+ else if(nearestPath<=35)level=1;
+ const el=document.getElementById('dangerSignal');
+ if(!el)return;
+ el.dataset.level=String(level);
+ el.className='level-'+level;
+ el.setAttribute('aria-label',level===0?'Tidak ada sinyal':`Sinyal ${level}, monster terdekat ${nearestPath} ubin melalui jalur labirin`);
+ el.title=level===0?'Tidak ada monster dalam jarak 35 ubin':`Sinyal ${level} • ${nearestPath} ubin melalui jalur labirin`;
+}
 function playerInSafeLightAt(x,z){
  return wallLamps.some(l=>l.powered&&Math.hypot(x-cellPos(l.x,l.z).x,z-cellPos(l.x,l.z).z)<5.8);
 }
@@ -631,6 +673,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
   if(lootChest){const p=cellPos(lootChest.x,lootChest.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'chest',data:lootChest,dist});if(dist<best){best=dist;nearest={kind:'chest',data:lootChest}}}
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
   if(!online|| (isHost&&onlineRoom?.status==='playing'))updateMonsters(dt,now);
+  updateDangerSignal(now);
   const warning=monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');

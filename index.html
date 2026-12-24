@@ -30,9 +30,15 @@
   #crosshair:before,#crosshair:after{content:"";position:absolute;background:#d9eaff;border-radius:2px}
   #crosshair:before{width:10px;height:1px;top:4px}#crosshair:after{height:10px;width:1px;left:4px}
   #controls{position:absolute;left:16px;right:16px;bottom:max(15px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none} #interactBtn{pointer-events:auto;touch-action:manipulation;min-width:112px}
-  #dangerSignal{width:112px;min-width:112px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 9px;margin:0;border:1px solid #ffffff30;border-radius:12px;background:#06101bdc;pointer-events:none;opacity:.97;flex-shrink:0}
+  #dangerSignal{width:auto;min-width:0;height:42px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:0;margin:0;border:0;border-radius:0;background:transparent;pointer-events:none;opacity:.99;flex-shrink:0}
+  #walkiePanel{display:none;position:absolute;z-index:4;right:12px;top:68px;width:min(250px,72vw);max-height:min(66vh,420px);overflow:auto;padding:10px 12px;background:#06101beF;border:1px solid #7189a8aa;border-radius:14px;box-shadow:0 10px 30px #000b;pointer-events:auto;overscroll-behavior:contain}
+  #walkiePanel .walkie-signal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 9px;border-bottom:1px solid #ffffff28}
+  #walkiePanel .walkie-signal-label{font-size:11px;color:#9fb2c9;font-weight:800;letter-spacing:.06em}
+  #doorDistanceList{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding-top:9px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+  #doorDistanceList .door-name{white-space:nowrap}#doorDistanceList .door-distance{color:#e7f1ff;text-align:right}
+  #walkiePanel .walkie-title{font-size:11px;color:#a9bdd4;letter-spacing:.08em;font-weight:900;margin:0 0 2px}
   .signal-caption{font-size:13px;line-height:1;letter-spacing:.04em;color:#c4d3e5;font-weight:1000;white-space:nowrap;text-shadow:0 0 7px currentColor}
-  .signal-bars{height:20px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:7px}
+  .signal-bars{height:20px;width:auto;min-width:54px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
   .signal-bars i{display:block;width:7px;border-radius:2px 2px 1px 1px;background:#ffffff20;height:4px;transition:background .12s,box-shadow .12s}
   .signal-bars i:nth-child(1){height:5px}.signal-bars i:nth-child(2){height:9px}.signal-bars i:nth-child(3){height:13px}.signal-bars i:nth-child(4){height:17px}.signal-bars i:nth-child(5){height:21px}
   #dangerSignal.level-1 .signal-caption{color:#7dff9b}#dangerSignal.level-1 .signal-bars i:nth-child(-n+1){background:#7dff9b;box-shadow:0 0 5px #7dff9b88}
@@ -63,7 +69,7 @@
   #welcome h1{font-size:clamp(19px,4vw,29px);line-height:1.25}
   #welcome p{font-size:clamp(12px,2.1vw,15px);line-height:1.65;color:#d1deed}
   #learnBtn{margin-top:12px;min-width:150px;background:#1d4568}
-  body.intro-active #controls,body.intro-active .actions,body.intro-active #crosshair,body.intro-active #message{display:none!important}
+  body.intro-active #controls,body.intro-active .actions,body.intro-active #crosshair,body.intro-active #message,body.intro-active #walkiePanel{display:none!important}
   body.intro-active .topbar .pill,body.intro-active #onlineInfo{display:none!important;visibility:hidden!important;opacity:0!important}
   #blink{display:none;position:fixed;inset:0;z-index:9;background:#000;pointer-events:none}
   #blink.play{display:block;animation:wakeBlink 1.35s ease-out forwards}
@@ -99,10 +105,7 @@
   <div class="topbar">
     <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br>⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></div>
     <div class="actions">
-      <div id="dangerSignal" class="level-0" data-level="0" aria-label="Tidak ada sinyal" title="Deteksi bahaya">
-        <span class="signal-caption" id="signalValue">NONE</span>
-        <span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span>
-      </div>
+      <button id="walkieBtn" class="icon-btn" aria-label="Walkie talkie" title="Walkie talkie">📻</button>
       <button id="flashBtn" class="icon-btn" aria-label="Senter putih" title="Senter putih"><span class="state-dot"></span>🔦</button>
       <button id="yellowBtn" class="icon-btn" aria-label="Senter kuning" title="Senter kuning"><span class="state-dot"></span>🔦</button>
       <button id="inventoryBtn" class="icon-btn" aria-label="Persediaan" title="Persediaan">🎒</button>
@@ -148,7 +151,7 @@ const yellowFlashlight=new THREE.SpotLight(0xffd52a,105,23,Math.PI/4,.52,1.25);y
 const glow=new THREE.PointLight(0x3bff9a,2.5,12);scene.add(glow);
 const world=new THREE.Group();scene.add(world);
 const N=61,CELL=3.1,WALL=3.5;let grid=[],mapNo=1,yaw=0,pitch=0,started=false,won=false,flashOn=false,yellowOn=false,whiteCharge=100,whiteReload=0,yellowCharge=0,yellowBatteryStock=0,lampBatteryStock=0,keysOwned=new Set(),doors=[],drawers=[],nearest=null,openedDrawer=null,wallLamps=[],monsters=[],lootChest=null;
-let explored=new Set(),welcomeActive=false,welcomeTransition=false,welcomePaused=false,welcomePending=false,welcomeDelay=0,welcomeRemaining=5,welcomeLast=0,monsterTick=0,dangerSignalTick=0;
+let lastDoorDistanceUpdate=0;let explored=new Set(),welcomeActive=false,welcomeTransition=false,welcomePaused=false,welcomePending=false,welcomeDelay=0,welcomeRemaining=5,welcomeLast=0,monsterTick=0,dangerSignalTick=0;
 let unreadMessages=0,endStateHandled=false;let online=false,isHost=false,roomCode='',playerId=crypto.randomUUID(),nickname='',roomChannel=null,roomExpiresAt=0,roomPoll=null,netTick=0,lastNetSent=0,lastHeartbeat=0,remotePlayers=new Map(),spawnBarrier=null,onlineRoom=null,sharedKeys=new Set(),sharedExplored=new Set(),lastRoomWrite=0,lastMonsterSync=0,gameEndingSent=false,expiryHandled=false;
 const remoteGroup=new THREE.Group();scene.add(remoteGroup);
 function onlineInfo(text){const el=document.getElementById('onlineInfo');el.innerHTML=text;el.style.display='block'}
@@ -210,7 +213,7 @@ async function startOnlineGame(){if(!online||!isHost||!onlineRoom)return;const {
 document.getElementById('offlineMode').onclick=()=>{document.getElementById('onlinePanel').style.display='none';startRandomGame()};document.getElementById('createOnline').onclick=()=>joinOrCreate('create');document.getElementById('joinOnline').onclick=()=>joinOrCreate('join');document.getElementById('backOnline').onclick=()=>{document.getElementById('onlinePanel').style.display='none';document.getElementById('start').style.display='flex'};document.getElementById('hostStart').onclick=startOnlineGame;
 function addChatMessage(name,message){const box=document.getElementById('chatMessages');if(box.querySelector('div[style]'))box.innerHTML='';const line=document.createElement('div');line.className='chat-line';const who=document.createElement('b');who.textContent=name+': ';const msg=document.createElement('span');msg.textContent=message;line.append(who,msg);box.appendChild(line);box.scrollTop=box.scrollHeight;while(box.children.length>80)box.removeChild(box.firstChild)}
 function sendChatMessage(){if(!online||!roomChannel)return;const input=document.getElementById('chatInput');const message=input.value.trim();if(!message)return;addChatMessage(nickname,message);roomChannel.send({type:'broadcast',event:'chat',payload:{nickname,message}});input.value='';input.focus()}
-document.getElementById('chatBtn').onclick=()=>{const p=document.getElementById('chatPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none'};document.getElementById('chatClose').onclick=()=>document.getElementById('chatPanel').style.display='none';document.getElementById('chatSend').onclick=sendChatMessage;document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChatMessage()});
+document.getElementById('chatBtn').onclick=()=>{const p=document.getElementById('chatPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('walkiePanel').style.display='none'};document.getElementById('chatClose').onclick=()=>document.getElementById('chatPanel').style.display='none';document.getElementById('chatSend').onclick=sendChatMessage;document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChatMessage()});
 
 const keyColors={kuning:0xffd43b,biru:0x3a9dff,merah:0xff4b4b,hijau:0x39e58b};
 const keyLabels={kuning:'Kuning',biru:'Biru',merah:'Merah',hijau:'Hijau',keluar:'Keluar'};
@@ -462,8 +465,9 @@ const toggleYellow=()=>{
 };
 document.getElementById('yellowBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleYellow()},{passive:false});
 document.getElementById('yellowBtn').onclick=e=>e.preventDefault();
-document.getElementById('mapBtn').onclick=()=>{let p=document.getElementById('mapPanel');p.style.display=p.style.display==='block'?'none':'block';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';drawMap()};
-document.getElementById('inventoryBtn').onclick=()=>{let p=document.getElementById('inventoryPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('chatPanel').style.display='none';updateBattery();updateKeys()};
+document.getElementById('walkieBtn').onclick=()=>{const p=document.getElementById('walkiePanel');p.style.display=p.style.display==='block'?'none':'block';document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';if(p.style.display==='block')updateLockedDoorDistances(true)};
+document.getElementById('mapBtn').onclick=()=>{let p=document.getElementById('mapPanel');p.style.display=p.style.display==='block'?'none':'block';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';drawMap()};
+document.getElementById('inventoryBtn').onclick=()=>{let p=document.getElementById('inventoryPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';updateBattery();updateKeys()};
 document.getElementById('inventoryClose').onclick=()=>document.getElementById('inventoryPanel').style.display='none';
 document.getElementById('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
 function startRandomGame(){
@@ -519,6 +523,29 @@ function findPath(sx,sz,tx,tz){
  let cur=[tx,tz],path=[];while(cur&&!(cur[0]===sx&&cur[1]===sz)){path.push(cur);cur=prev.get(keyAt(cur[0],cur[1]));}
  path.reverse();return {next:path[0]||null,length:path.length};
 }
+function updateLockedDoorDistances(force=false){
+ const panel=document.getElementById('walkiePanel');if(!force&&panel?.style.display!=='block')return;
+ const now=performance.now();if(!force&&now-lastDoorDistanceUpdate<900)return;lastDoorDistanceUpdate=now;
+ const list=document.getElementById('doorDistanceList');if(!list)return;
+ const playerCell=cellFromWorld(camera.position.x,camera.position.z);
+ const roomDoors=doors.filter(d=>d.room).slice(0,8);
+ const colorHex={kuning:'#ffd84d',biru:'#4ca8ff',merah:'#ff5555',hijau:'#54e58a'};
+ const colorName={kuning:'KUNING',biru:'BIRU',merah:'MERAH',hijau:'HIJAU'};
+ list.innerHTML='';
+ roomDoors.forEach((d,i)=>{
+  const label=document.createElement('span');label.className='door-name';label.style.color=colorHex[d.color]||'#e7f1ff';
+  label.textContent=`${colorName[d.color]||String(d.color).toUpperCase()} ${roomDoors.filter((v,j)=>j<=i&&v.color===d.color).length}`;
+  const distance=document.createElement('span');distance.className='door-distance';
+  if(d.unlocked){distance.textContent='TERBUKA';distance.style.color='#7dff9b'}
+  else{
+   const adjacent=[[d.x+1,d.z],[d.x-1,d.z],[d.x,d.z+1],[d.x,d.z-1]].filter(([x,z])=>x>=0&&z>=0&&x<N&&z<N&&grid[z]?.[x]===0&&!doors.some(v=>v.x===x&&v.z===z&&!v.unlocked));
+   let best=Infinity;
+   for(const [x,z] of adjacent){const route=findPath(playerCell[0],playerCell[1],x,z);if(route)best=Math.min(best,route.length+1)}
+   distance.textContent=Number.isFinite(best)?`${Math.round(best*CELL)} m`:'— m';
+  }
+  list.append(label,distance);
+ });
+}
 function updateDangerSignal(now){
  if(now-dangerSignalTick<250)return;
  dangerSignalTick=now;
@@ -531,6 +558,7 @@ function updateDangerSignal(now){
   if(value)value.textContent='+999 mG';
   el.setAttribute('aria-label','Area terang aman, sinyal +999 mG');
   el.title='AREA TERANG • Aman dari kejaran monster';
+  updateLockedDoorDistances();
   return;
  }
  let nearestPath=Infinity;
@@ -552,6 +580,7 @@ function updateDangerSignal(now){
  if(value)value.textContent=labels[level];
  el.setAttribute('aria-label',level===0?'Tidak ada sinyal':`Sinyal ${level}, ${labels[level]}, monster terdekat ${nearestPath} ubin melalui jalur labirin`);
  el.title=level===0?'NONE • Tidak ada monster dalam jangkauan deteksi':`SINYAL ${level} • ${labels[level]} • Monster terdekat ${nearestPath} ubin`;
+ updateLockedDoorDistances();
 }
 function playerInSafeLightAt(x,z){
  return wallLamps.some(l=>l.powered&&Math.hypot(x-cellPos(l.x,l.z).x,z-cellPos(l.x,l.z).z)<5.8);

@@ -30,7 +30,8 @@
   #crosshair:before,#crosshair:after{content:"";position:absolute;background:#d9eaff;border-radius:2px}
   #crosshair:before{width:10px;height:1px;top:4px}#crosshair:after{height:10px;width:1px;left:4px}
   #controls{position:absolute;left:16px;right:16px;bottom:max(15px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none} #interactBtn{pointer-events:auto;touch-action:manipulation;min-width:112px}
-  #dangerSignal{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:54px;padding:5px 7px;margin-right:0;border:1px solid #ffffff25;border-radius:9px;background:#06101bbd;pointer-events:none;opacity:.95}
+  #controlRight{display:flex;flex-direction:row;align-items:flex-end;gap:9px}
+  #dangerSignal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:112px;min-width:112px;min-height:58px;padding:7px 10px;margin:0;border:1px solid #ffffff35;border-radius:11px;background:linear-gradient(145deg,#0a1726eF,#06101bd9);box-shadow:0 4px 14px #0008;pointer-events:none;opacity:.97}
   .signal-caption{font-size:8px;line-height:1;letter-spacing:.12em;color:#aebed0;font-weight:800}
   .signal-bars{height:22px;display:flex;align-items:flex-end;gap:3px}
   .signal-bars i{display:block;width:5px;border-radius:2px 2px 1px 1px;background:#ffffff20;height:4px;transition:background .12s,box-shadow .12s}
@@ -109,11 +110,10 @@
   <div id="inventoryPanel" aria-live="polite"><h3>🎒 PERSEDIAAN</h3><div class="inv-row"><span>🔋 Baterai lampu</span><span class="inv-count" id="invLamp">0/5</span></div><div class="inv-row"><span>🟡 Baterai senter kuning</span><span class="inv-count" id="invYellow">0</span></div><div class="inv-row"><span>🗝 Kunci</span><span class="inv-count" id="invKeys">Belum ada</span></div><button id="inventoryClose">TUTUP</button></div>
   <div id="controls">
     <div id="stick"><div id="knob"></div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div id="interactionActions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div>
-      <div id="dangerSignal" class="level-0" data-level="0" aria-label="Tidak ada sinyal" title="Deteksi bahaya">
+    <div id="controlRight"><div id="dangerSignal" class="level-0" data-level="0" aria-label="Tidak ada sinyal" title="Deteksi bahaya">
         <span class="signal-caption">DETEKSI</span>
         <span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span>
-      </div>
+      </div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><div id="interactionActions" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"></div>
       <button id="interactBtn" style="display:none">INTERAKSI</button><p id="lookhint">Geser sisi kanan layar untuk melihat</p></div>
   </div>
   <div id="message"></div>
@@ -601,10 +601,12 @@ function updateMonsters(dt,now){
   let chosen=targets.find(p=>p.id===m.aggroTargetId);
   if(!chosen){
    m.aggroTargetId=null;
-   let nearestTarget=null,nearestDist=14.0;
+   let nearestTarget=null,nearestDist=Infinity;
    for(const p of targets){
-    const d=Math.hypot(p.x-m.group.position.x,p.z-m.group.position.z);
-    if(d<nearestDist&&hasLineBetween(m.group.position.x,m.group.position.z,p.x,p.z)){nearestDist=d;nearestTarget=p;}
+    const pc=cellFromWorld(p.x,p.z),mc=cellFromWorld(m.group.position.x,m.group.position.z);
+    const route=findPath(mc[0],mc[1],pc[0],pc[1]);
+    const d=route?route.length:Infinity;
+    if(d<=14&&d<nearestDist){nearestDist=d;nearestTarget=p;}
    }
    if(nearestTarget){chosen=nearestTarget;m.aggroTargetId=chosen.id;}
   }

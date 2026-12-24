@@ -31,17 +31,20 @@
   #crosshair:before{width:10px;height:1px;top:4px}#crosshair:after{height:10px;width:1px;left:4px}
   #controls{position:absolute;left:16px;right:16px;bottom:max(15px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none} #interactBtn{pointer-events:auto;touch-action:manipulation;min-width:112px}
   #dangerSignal{width:112px;min-width:112px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 9px;margin:0;border:1px solid #ffffff30;border-radius:12px;background:#06101bdc;pointer-events:none;opacity:.97;flex-shrink:0}
-  .signal-caption{font-size:9px;line-height:1;letter-spacing:.16em;color:#c4d3e5;font-weight:900;white-space:nowrap}
+  .signal-caption{font-size:13px;line-height:1;letter-spacing:.04em;color:#c4d3e5;font-weight:1000;white-space:nowrap;text-shadow:0 0 7px currentColor}
   .signal-bars{height:20px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:7px}
   .signal-bars i{display:block;width:7px;border-radius:2px 2px 1px 1px;background:#ffffff20;height:4px;transition:background .12s,box-shadow .12s}
   .signal-bars i:nth-child(1){height:5px}.signal-bars i:nth-child(2){height:9px}.signal-bars i:nth-child(3){height:13px}.signal-bars i:nth-child(4){height:17px}.signal-bars i:nth-child(5){height:21px}
-  #dangerSignal.level-1 .signal-bars i:nth-child(-n+1){background:#ffd34e;box-shadow:0 0 5px #ffd34e88}
-  #dangerSignal.level-2 .signal-bars i:nth-child(-n+2){background:#f4f6fa;box-shadow:0 0 5px #ffffff66}
-  #dangerSignal.level-3 .signal-bars i:nth-child(-n+3){background:#ffd34e;box-shadow:0 0 5px #ffd34e88}
-  #dangerSignal.level-4 .signal-bars i:nth-child(-n+4){background:#ffd34e;box-shadow:0 0 6px #ffd34eaa}
+  #dangerSignal.level-1 .signal-caption{color:#7dff9b}#dangerSignal.level-1 .signal-bars i:nth-child(-n+1){background:#7dff9b;box-shadow:0 0 5px #7dff9b88}
+  #dangerSignal.level-2 .signal-caption{color:#ffe45c}#dangerSignal.level-2 .signal-bars i:nth-child(-n+2){background:#ffe45c;box-shadow:0 0 5px #ffe45c88}
+  #dangerSignal.level-3 .signal-caption{color:#ffb347}#dangerSignal.level-3 .signal-bars i:nth-child(-n+3){background:#ffb347;box-shadow:0 0 5px #ffb34788}
+  #dangerSignal.level-4 .signal-caption{color:#ff7547}#dangerSignal.level-4 .signal-bars i:nth-child(-n+4){background:#ff7547;box-shadow:0 0 6px #ff754788}
   #dangerSignal.level-5{border-color:#ff3434aa;animation:signalShake .16s infinite alternate}
   #dangerSignal.level-5 .signal-caption{color:#ff5555}
   #dangerSignal.level-5 .signal-bars i{background:#ff2424;box-shadow:0 0 7px #ff2424}
+  #dangerSignal.safe{border-color:#45ff7caa;animation:none}
+  #dangerSignal.safe .signal-caption{color:#54ff83}
+  #dangerSignal.safe .signal-bars i{background:#36f879;box-shadow:0 0 7px #36f879}
   @keyframes signalShake{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
   #stick{width:112px;height:112px;border:1px solid #9db4d866;background:#09111d88;border-radius:50%;position:relative;pointer-events:auto;touch-action:none}
   #knob{position:absolute;width:46px;height:46px;border-radius:50%;background:#b8d7f055;border:1px solid #c8e5ff99;left:32px;top:32px}
@@ -97,7 +100,7 @@
     <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br>⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></div>
     <div class="actions">
       <div id="dangerSignal" class="level-0" data-level="0" aria-label="Tidak ada sinyal" title="Deteksi bahaya">
-        <span class="signal-caption">DETEKSI</span>
+        <span class="signal-caption" id="signalValue">NONE</span>
         <span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span>
       </div>
       <button id="flashBtn" class="icon-btn" aria-label="Senter putih" title="Senter putih"><span class="state-dot"></span>🔦</button>
@@ -517,8 +520,19 @@ function findPath(sx,sz,tx,tz){
  path.reverse();return {next:path[0]||null,length:path.length};
 }
 function updateDangerSignal(now){
- if(now-dangerSignalTick<300)return;
+ if(now-dangerSignalTick<250)return;
  dangerSignalTick=now;
+ const el=document.getElementById('dangerSignal');
+ if(!el)return;
+ const safe=playerInSafeLightAt(camera.position.x,camera.position.z);
+ const value=document.getElementById('signalValue');
+ if(safe){
+  el.dataset.level='safe';el.className='safe';
+  if(value)value.textContent='+999 mG';
+  el.setAttribute('aria-label','Area terang aman, sinyal +999 mG');
+  el.title='AREA TERANG • Aman dari kejaran monster';
+  return;
+ }
  let nearestPath=Infinity;
  const playerCell=cellFromWorld(camera.position.x,camera.position.z);
  for(const m of monsters){
@@ -533,12 +547,11 @@ function updateDangerSignal(now){
  else if(nearestPath<=24)level=3;
  else if(nearestPath<=29)level=2;
  else if(nearestPath<=35)level=1;
- const el=document.getElementById('dangerSignal');
- if(!el)return;
- el.dataset.level=String(level);
- el.className='level-'+level;
- el.setAttribute('aria-label',level===0?'Tidak ada sinyal':nearestPath<=14?`Bahaya, monster dalam ${nearestPath} ubin dan mulai mengejar`:`Sinyal ${level}, monster terdekat ${nearestPath} ubin melalui jalur labirin`);
- el.title=level===0?'Tidak ada monster dalam jangkauan deteksi':nearestPath<=14?`BAHAYA • Monster mulai mengejar: ${nearestPath} ubin`:`Sinyal ${level} • ${nearestPath} ubin melalui jalur labirin`;
+ const labels={0:'NONE',1:'5 mG',2:'4 mG',3:'3 mG',4:'2 mG',5:nearestPath<8?'0 mG':'1 mG'};
+ el.dataset.level=String(level);el.className='level-'+level;
+ if(value)value.textContent=labels[level];
+ el.setAttribute('aria-label',level===0?'Tidak ada sinyal':`Sinyal ${level}, ${labels[level]}, monster terdekat ${nearestPath} ubin melalui jalur labirin`);
+ el.title=level===0?'NONE • Tidak ada monster dalam jangkauan deteksi':`SINYAL ${level} • ${labels[level]} • Monster terdekat ${nearestPath} ubin`;
 }
 function playerInSafeLightAt(x,z){
  return wallLamps.some(l=>l.powered&&Math.hypot(x-cellPos(l.x,l.z).x,z-cellPos(l.x,l.z).z)<5.8);
@@ -677,7 +690,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
   if(!online|| (isHost&&onlineRoom?.status==='playing'))updateMonsters(dt,now);
   updateDangerSignal(now);
-  const warning=monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
+  const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');
   const labels={drawer:o=>o.opened?'TUTUP LACI':'BUKA LACI',door:()=> 'BUKA PINTU',lamp:()=> 'NYALAKAN LAMPU',chest:()=> 'LOOTING'};

@@ -69,7 +69,7 @@
   #welcome h1{font-size:clamp(19px,4vw,29px);line-height:1.25}
   #welcome p{font-size:clamp(12px,2.1vw,15px);line-height:1.65;color:#d1deed}
   #learnBtn{margin-top:12px;min-width:150px;background:#1d4568}
-  body.intro-active #controls,body.intro-active .actions,body.intro-active #crosshair,body.intro-active #message,body.intro-active #walkiePanel{display:none!important}
+  body.intro-active #controls,body.intro-active .actions,body.intro-active #crosshair,body.intro-active #message,body.intro-active #walkiePanel,body.intro-active #compassPanel{display:none!important}
   body.intro-active .topbar .pill,body.intro-active #onlineInfo{display:none!important;visibility:hidden!important;opacity:0!important}
   #blink{display:none;position:fixed;inset:0;z-index:9;background:#000;pointer-events:none}
   #blink.play{display:block;animation:wakeBlink 1.35s ease-out forwards}
@@ -98,6 +98,15 @@
   @media (orientation:portrait) and (max-width:900px){#rotate{display:flex} #start{display:none}}
   @media (orientation:landscape) and (max-height:500px){.pill{font-size:10px;padding:5px 8px;max-width:48vw}.actions .icon-btn{width:42px;height:42px;min-width:42px;font-size:18px}.actions{gap:5px}#stick{width:92px;height:92px}#knob{width:38px;height:38px;left:26px;top:26px}#mapPanel{width:min(68vw,520px)}#inventoryPanel{top:60px}}
 
+  #compassBtn{z-index:6;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #compassBtn:active{transform:scale(.94);background:#203550}
+  #compassPanel{display:none;position:absolute;z-index:7;right:12px;top:68px;width:min(230px,70vw);padding:13px;background:#06101bf2;border:1px solid #83a6cb;border-radius:15px;box-shadow:0 10px 30px #000b;pointer-events:auto;text-align:center}
+  #compassPanel .compass-heading{font-size:11px;color:#a9bdd4;font-weight:900;letter-spacing:.08em}
+  #compassArrowWrap{width:86px;height:86px;margin:9px auto;border:2px solid #8da9c8aa;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#172b40,#07101b 70%);box-shadow:inset 0 0 15px #000}
+  #compassArrow{font-size:58px;line-height:1;color:#ff5353;text-shadow:0 0 10px #ff242488;transform:rotate(0deg);transition:transform .12s linear}
+  #compassDirection{font-size:16px;font-weight:1000;color:#f4f8ff;letter-spacing:.04em}
+  #compassDistance{font-size:11px;color:#a9bdd4;margin-top:4px}
+  #compassStatus{font-size:12px;color:#9fb2c9;margin-top:8px;line-height:1.4}
   #walkieBtn{z-index:6;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #walkieBtn:active{transform:scale(.94);background:#203550}
   #walkiePanel{z-index:7;right:12px;top:68px;max-height:min(66vh,420px);overscroll-behavior:contain}
@@ -121,6 +130,7 @@
   <div class="topbar">
     <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br>⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></div>
     <div class="actions">
+      <button id="compassBtn" class="icon-btn" aria-label="Kompas monster" title="Kompas monster" aria-expanded="false">🧭</button>
       <button id="walkieBtn" class="icon-btn" aria-label="Walkie talkie" title="Walkie talkie" aria-expanded="false">📱</button>
       <button id="flashBtn" class="icon-btn" aria-label="Senter putih" title="Senter putih"><span class="state-dot"></span>🔦</button>
       <button id="yellowBtn" class="icon-btn" aria-label="Senter kuning" title="Senter kuning"><span class="state-dot"></span>🔦</button>
@@ -131,6 +141,13 @@
     </div>
   </div>
   <div id="crosshair"></div>
+  <div id="compassPanel" role="region" aria-label="Arah monster">
+    <div class="compass-heading">KOMPAS ARAH MONSTER</div>
+    <div id="compassArrowWrap"><div id="compassArrow">↑</div></div>
+    <div id="compassDirection">TIDAK ADA SINYAL</div>
+    <div id="compassDistance">—</div>
+    <div id="compassStatus">Kompas aktif saat monster mulai mengejar.</div>
+  </div>
   <div id="walkiePanel" role="region" aria-label="Panel walkie talkie">
     <div class="walkie-signal">
       <div>
@@ -244,7 +261,7 @@ async function startOnlineGame(){if(!online||!isHost||!onlineRoom)return;const {
 document.getElementById('offlineMode').onclick=()=>{document.getElementById('onlinePanel').style.display='none';startRandomGame()};document.getElementById('createOnline').onclick=()=>joinOrCreate('create');document.getElementById('joinOnline').onclick=()=>joinOrCreate('join');document.getElementById('backOnline').onclick=()=>{document.getElementById('onlinePanel').style.display='none';document.getElementById('start').style.display='flex'};document.getElementById('hostStart').onclick=startOnlineGame;
 function addChatMessage(name,message){const box=document.getElementById('chatMessages');if(box.querySelector('div[style]'))box.innerHTML='';const line=document.createElement('div');line.className='chat-line';const who=document.createElement('b');who.textContent=name+': ';const msg=document.createElement('span');msg.textContent=message;line.append(who,msg);box.appendChild(line);box.scrollTop=box.scrollHeight;while(box.children.length>80)box.removeChild(box.firstChild)}
 function sendChatMessage(){if(!online||!roomChannel)return;const input=document.getElementById('chatInput');const message=input.value.trim();if(!message)return;addChatMessage(nickname,message);roomChannel.send({type:'broadcast',event:'chat',payload:{nickname,message}});input.value='';input.focus()}
-document.getElementById('chatBtn').onclick=()=>{const p=document.getElementById('chatPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false')};document.getElementById('chatClose').onclick=()=>document.getElementById('chatPanel').style.display='none';document.getElementById('chatSend').onclick=sendChatMessage;document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChatMessage()});
+document.getElementById('chatBtn').onclick=()=>{const p=document.getElementById('chatPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');document.getElementById('compassPanel').style.display='none';document.getElementById('compassBtn').setAttribute('aria-expanded','false')};document.getElementById('chatClose').onclick=()=>document.getElementById('chatPanel').style.display='none';document.getElementById('chatSend').onclick=sendChatMessage;document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChatMessage()});
 
 const keyColors={kuning:0xffd43b,biru:0x3a9dff,merah:0xff4b4b,hijau:0x39e58b};
 const keyLabels={kuning:'Kuning',biru:'Biru',merah:'Merah',hijau:'Hijau',keluar:'Keluar'};
@@ -505,10 +522,11 @@ document.getElementById('walkieBtn').addEventListener('click',(ev)=>{
  document.getElementById('mapPanel').style.display='none';
  document.getElementById('inventoryPanel').style.display='none';
  document.getElementById('chatPanel').style.display='none';
+ document.getElementById('compassPanel').style.display='none';document.getElementById('compassBtn').setAttribute('aria-expanded','false');
  if(open){updateDangerSignal(performance.now()+1000);updateLockedDoorDistances(true)}
 });
-document.getElementById('mapBtn').onclick=()=>{let p=document.getElementById('mapPanel');p.style.display=p.style.display==='block'?'none':'block';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');drawMap()};
-document.getElementById('inventoryBtn').onclick=()=>{let p=document.getElementById('inventoryPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');updateBattery();updateKeys()};
+document.getElementById('mapBtn').onclick=()=>{let p=document.getElementById('mapPanel');p.style.display=p.style.display==='block'?'none':'block';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');document.getElementById('compassPanel').style.display='none';document.getElementById('compassBtn').setAttribute('aria-expanded','false');drawMap()};
+document.getElementById('inventoryBtn').onclick=()=>{let p=document.getElementById('inventoryPanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block'){unreadMessages=0;document.getElementById('chatBtn').classList.remove('unread')}document.getElementById('mapPanel').style.display='none';document.getElementById('chatPanel').style.display='none';document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');document.getElementById('compassPanel').style.display='none';document.getElementById('compassBtn').setAttribute('aria-expanded','false');updateBattery();updateKeys()};
 document.getElementById('inventoryClose').onclick=()=>document.getElementById('inventoryPanel').style.display='none';
 document.getElementById('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
 function startRandomGame(){
@@ -587,6 +605,38 @@ function updateLockedDoorDistances(force=false){
   list.append(label,distance);
  });
 }
+let compassTick=0;
+function updateMonsterCompass(now=performance.now(),force=false){
+ const panel=document.getElementById('compassPanel');if(!panel||(!force&&panel.style.display!=='block')||(!force&&now-compassTick<100))return;
+ compassTick=now;
+ const arrow=document.getElementById('compassArrow'),direction=document.getElementById('compassDirection'),distance=document.getElementById('compassDistance'),status=document.getElementById('compassStatus');
+ const pc=cellFromWorld(camera.position.x,camera.position.z);let best=null;
+ // Hanya monster yang sudah memiliki target pengejaran yang memancarkan arah.
+ for(const m of monsters){
+  if(m.eliminated||!m.group.visible||!m.aggroTargetId)continue;
+  const mc=cellFromWorld(m.group.position.x,m.group.position.z);
+  const route=findPath(pc[0],pc[1],mc[0],mc[1]);
+  // Target yang dikejar dan rekan di sekitar monster dapat menerima petunjuk hingga 14 ubin.
+  if(!route||route.length>14)continue;
+  if(!best||route.length<best.route.length)best={m,route};
+ }
+ if(!best){arrow.style.transform='rotate(0deg)';direction.textContent='TIDAK ADA SINYAL';distance.textContent='—';status.textContent='Tidak ada monster yang sedang mengejar dalam jangkauan 14 ubin.';return;}
+ const dx=best.m.group.position.x-camera.position.x,dz=best.m.group.position.z-camera.position.z;
+ const relative=Math.atan2(dx,-dz)-yaw;
+ const deg=relative*180/Math.PI;
+ arrow.style.transform=`rotate(${deg}deg)`;
+ const dirs=['DEPAN','DEPAN KANAN','KANAN','BELAKANG KANAN','BELAKANG','BELAKANG KIRI','KIRI','DEPAN KIRI'];
+ const sector=((Math.round(deg/45)%8)+8)%8;
+ direction.textContent=dirs[sector];distance.textContent=`JARAK: ${best.route.length} UBIN`;
+ status.textContent=String(best.m.aggroTargetId)===String(playerId)?'Monster sedang mengejar kamu.':'Monster sedang mengejar rekan satu tim.';
+}
+document.getElementById('compassBtn').addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();const p=document.getElementById('compassPanel');const open=p.style.display!=='block';p.style.display=open?'block':'none';
+ document.getElementById('compassBtn').setAttribute('aria-expanded',String(open));
+ document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');
+ document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';
+ if(open)updateMonsterCompass(performance.now()+1000,true);
+});
 function updateDangerSignal(now){
  if(now-dangerSignalTick<500)return;
  dangerSignalTick=now;
@@ -825,7 +875,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
   if(lootChest){const p=cellPos(lootChest.x,lootChest.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'chest',data:lootChest,dist});if(dist<best){best=dist;nearest={kind:'chest',data:lootChest}}}
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
   if(!online|| (isHost&&onlineRoom?.status==='playing'))updateMonsters(dt,now);
-  updateDangerSignal(now);updateMonsterRespawnAlerts();
+  updateDangerSignal(now);updateMonsterCompass(now);updateMonsterRespawnAlerts();
   const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');

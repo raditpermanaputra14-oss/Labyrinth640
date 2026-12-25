@@ -590,23 +590,32 @@ function updateLockedDoorDistances(force=false){
  const now=performance.now();if(!force&&now-lastDoorDistanceUpdate<900)return;lastDoorDistanceUpdate=now;
  const list=document.getElementById('doorDistanceList');if(!list)return;
  const playerCell=cellFromWorld(camera.position.x,camera.position.z);
- const roomDoors=doors.filter(d=>d.room).slice(0,8);
+ const roomDoors=doors.filter(d=>d.room);
  const colorHex={kuning:'#ffd84d',biru:'#4ca8ff',merah:'#ff5555',hijau:'#54e58a'};
  const colorName={kuning:'KUNING',biru:'BIRU',merah:'MERAH',hijau:'HIJAU'};
  list.innerHTML='';
- roomDoors.forEach((d,i)=>{
-  const label=document.createElement('span');label.className='door-name';label.style.color=colorHex[d.color]||'#e7f1ff';
-  label.textContent=`${colorName[d.color]||String(d.color).toUpperCase()} ${roomDoors.filter((v,j)=>j<=i&&v.color===d.color).length}`;
-  const distance=document.createElement('span');distance.className='door-distance';
-  if(d.unlocked){distance.textContent='TERBUKA';distance.style.color='#7dff9b'}
-  else{
-   const adjacent=[[d.x+1,d.z],[d.x-1,d.z],[d.x,d.z+1],[d.x,d.z-1]].filter(([x,z])=>x>=0&&z>=0&&x<N&&z<N&&grid[z]?.[x]===0&&!doors.some(v=>v.x===x&&v.z===z&&!v.unlocked));
-   let best=Infinity;
-   for(const [x,z] of adjacent){const route=findPath(playerCell[0],playerCell[1],x,z);if(route)best=Math.min(best,route.length+1)}
-   distance.textContent=Number.isFinite(best)?`${Math.round(best*CELL)} m`:'— m';
+ // Tampilkan delapan slot tetap. Jika pintu tidak dibuat pada map ini,
+ // atau jalurnya tidak dapat ditemukan, tampilkan NONE (bukan tanda strip).
+ for(const color of ['kuning','biru','merah','hijau']){
+  const matching=roomDoors.filter(d=>d.color===color);
+  for(let number=1;number<=2;number++){
+   const d=matching[number-1];
+   const label=document.createElement('span');label.className='door-name';label.style.color=colorHex[color];
+   label.textContent=`${colorName[color]} ${number}`;
+   const distance=document.createElement('span');distance.className='door-distance';
+   if(!d){
+    distance.textContent='NONE';
+   }else if(d.unlocked){
+    distance.textContent='TERBUKA';distance.style.color='#7dff9b';
+   }else{
+    const adjacent=[[d.x+1,d.z],[d.x-1,d.z],[d.x,d.z+1],[d.x,d.z-1]].filter(([x,z])=>x>=0&&z>=0&&x<N&&z<N&&grid[z]?.[x]===0&&!doors.some(v=>v.x===x&&v.z===z&&!v.unlocked));
+    let best=Infinity;
+    for(const [x,z] of adjacent){const route=findPath(playerCell[0],playerCell[1],x,z);if(route)best=Math.min(best,route.length+1)}
+    distance.textContent=Number.isFinite(best)?`${Math.round(best*CELL)} m`:'NO SIGNAL';
+   }
+   list.append(label,distance);
   }
-  list.append(label,distance);
- });
+ }
 }
 let compassTick=0;
 function updateMonsterCompass(now=performance.now(),force=false){

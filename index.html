@@ -36,6 +36,8 @@
   #walkiePanel .walkie-signal-label,#compassPanel .walkie-signal-label{font-size:11px;color:#9fb2c9;font-weight:800;letter-spacing:.06em}
   #doorDistanceList{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding-top:9px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
   #doorDistanceList .door-name{white-space:nowrap}#doorDistanceList .door-distance{color:#e7f1ff;text-align:right}
+  #objectDistanceList{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-top:9px;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+  #objectDistanceList .object-name{line-height:1.35;color:#c9d8e9}#objectDistanceList .object-distance{color:#e7f1ff;text-align:right;white-space:nowrap}
   #walkiePanel .walkie-title{font-size:11px;color:#a9bdd4;letter-spacing:.08em;font-weight:900;margin:0 0 2px}
   .signal-caption{font-size:13px;line-height:1;letter-spacing:.04em;color:#c4d3e5;font-weight:1000;white-space:nowrap;text-shadow:0 0 7px currentColor}
   .signal-bars{height:20px;width:auto;min-width:54px;display:flex;align-items:flex-end;justify-content:center;gap:5px}
@@ -164,6 +166,8 @@
   <div id="walkiePanel" role="region" aria-label="Panel walkie talkie">
     <div class="walkie-title" style="margin-top:9px">JARAK KE PINTU TERKUNCI</div>
     <div id="doorDistanceList"></div>
+    <div class="walkie-title" style="margin-top:12px">OBJEK TERDEKAT</div>
+    <div id="objectDistanceList" class="object-distance-list"></div>
     <div class="walkie-title" style="margin-top:12px">MONSTER AKAN SPAWN</div>
     <div id="monsterRespawnList" class="monster-respawn-list"><span class="respawn-empty">Tidak ada monster menunggu spawn.</span></div>
   </div>
@@ -630,28 +634,39 @@ function updateLockedDoorDistances(force=false){
  const colorHex={kuning:'#ffd84d',biru:'#4ca8ff',merah:'#ff5555',hijau:'#54e58a'};
  const colorName={kuning:'KUNING',biru:'BIRU',merah:'MERAH',hijau:'HIJAU'};
  list.innerHTML='';
- // Tampilkan delapan slot tetap. Jika pintu tidak dibuat pada map ini,
- // atau jalurnya tidak dapat ditemukan, tampilkan NONE (bukan tanda strip).
  for(const color of ['kuning','biru','merah','hijau']){
   const matching=roomDoors.filter(d=>d.color===color);
   for(let number=1;number<=2;number++){
-   const d=matching[number-1];
-   const label=document.createElement('span');label.className='door-name';label.style.color=colorHex[color];
-   label.textContent=`${colorName[color]} ${number}`;
+   const d=matching[number-1],label=document.createElement('span');label.className='door-name';label.style.color=colorHex[color];label.textContent=`${colorName[color]} ${number}`;
    const distance=document.createElement('span');distance.className='door-distance';
-   if(!d){
-    distance.textContent='NONE';
-   }else if(d.unlocked){
-    distance.textContent='TERBUKA';distance.style.color='#7dff9b';
-   }else{
-    const adjacent=[[d.x+1,d.z],[d.x-1,d.z],[d.x,d.z+1],[d.x,d.z-1]].filter(([x,z])=>x>=0&&z>=0&&x<N&&z<N&&grid[z]?.[x]===0&&!doors.some(v=>v.x===x&&v.z===z&&!v.unlocked));
-    let best=Infinity;
-    for(const [x,z] of adjacent){const route=findPath(playerCell[0],playerCell[1],x,z);if(route)best=Math.min(best,route.length+1)}
-    distance.textContent=Number.isFinite(best)?`${Math.round(best*CELL)} m`:'NO SIGNAL';
-   }
+   if(!d)distance.textContent='NONE';else if(d.unlocked){distance.textContent='TERBUKA';distance.style.color='#7dff9b'}else distance.textContent=distanceToCell(d.x,d.z,playerCell);
    list.append(label,distance);
   }
  }
+ const objects=document.getElementById('objectDistanceList');if(!objects)return;objects.innerHTML='';
+ const addRow=(name,value,color)=>{const a=document.createElement('span'),b=document.createElement('span');a.className='object-name';a.textContent=name;if(color)a.style.color=color;b.className='object-distance';b.textContent=value;objects.append(a,b)};
+ const availableDrawers=drawers.filter(d=>!d.insideRoom&&d.item?.type!=='key'&&!d.collected);
+ const nearestDrawer=nearestByRoute(availableDrawers,playerCell);
+ addRow('LACI BIASA TERDEKAT',nearestDrawer?distanceToCell(nearestDrawer.x,nearestDrawer.z,playerCell):'NONE','#e7c77a');
+ const poweredLamps=wallLamps.filter(l=>l.powered),unpoweredLamps=wallLamps.filter(l=>!l.powered);
+ const nearestPowered=nearestByRoute(poweredLamps,playerCell),nearestUnpowered=nearestByRoute(unpoweredLamps,playerCell);
+ addRow('LAMPU MENYALA TERDEKAT',nearestPowered?distanceToCell(nearestPowered.x,nearestPowered.z,playerCell):'NONE','#ffe3a6');
+ addRow('LAMPU BELUM MENYALA',nearestUnpowered?distanceToCell(nearestUnpowered.x,nearestUnpowered.z,playerCell):'NONE','#a9bdd4');
+ for(const color of ['kuning','biru','merah','hijau']){
+  const keyDrawer=drawers.find(d=>!d.insideRoom&&d.item?.type==='key'&&d.item.color===color);
+  let value='NONE';
+  if(keysOwned.has(color)||keyDrawer?.collected)value='DITEMUKAN';
+  else if(keyDrawer)value=distanceToCell(keyDrawer.x,keyDrawer.z,playerCell);
+  addRow(`LACI KUNCI ${colorName[color]}`,value,colorHex[color]);
+ }
+}
+function distanceToCell(x,z,playerCell){
+ const adjacent=[[x+1,z],[x-1,z],[x,z+1],[x,z-1]].filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&grid[b]?.[a]===0&&!doors.some(v=>v.x===a&&v.z===b&&!v.unlocked));
+ let best=Infinity;for(const [a,b] of adjacent){const route=findPath(playerCell[0],playerCell[1],a,b);if(route)best=Math.min(best,route.length+1)}
+ return Number.isFinite(best)?`${(best*CELL).toFixed(1)} m`:'NO SIGNAL';
+}
+function nearestByRoute(items,playerCell){
+ let best=null,bestDistance=Infinity;for(const item of items){const d=distanceToCell(item.x,item.z,playerCell);if(d==='NO SIGNAL')continue;const n=parseFloat(d);if(Number.isFinite(n)&&n<bestDistance){best=item;bestDistance=n}}return best;
 }
 let compassTick=0;
 function updateMonsterCompass(now=performance.now(),force=false){

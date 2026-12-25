@@ -247,7 +247,7 @@ async function syncSharedKeys(){if(!online)return;const {data:old}=await supabas
 async function syncSharedUnlocks(){if(!online)return;const {data:old}=await supabase.from('maze_rooms').select('unlocked').eq('code',roomCode).single();const unlocked=[...new Set([...(old?.unlocked||[]),...doors.filter(d=>d.unlocked).map(d=>keyAt(d.x,d.z))])];await writeRoom({unlocked});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data)roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}
 async function syncSharedLamps(){if(!online)return;const {data:old}=await supabase.from('maze_rooms').select('powered_lamps').eq('code',roomCode).single();const powered=[...new Set([...(old?.powered_lamps||[]),...wallLamps.map((l,i)=>l.powered?i:null).filter(i=>i!==null)])];await writeRoom({powered_lamps:powered});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data)roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}
 async function syncSharedDrawers(){if(!online)return;const local=drawers.map(d=>({opened:!!d.wasOpened,checked:!!d.checked,collected:!!d.collected}));const {data:old,error}=await supabase.from('maze_rooms').select('drawers_state').eq('code',roomCode).single();if(error){console.warn('Drawer sync read:',error.message);return;}const previous=Array.isArray(old?.drawers_state)?old.drawers_state:[];const merged=local.map((v,i)=>{const a=previous[i]||{};return {opened:!!(a.opened||v.opened),checked:!!(a.checked||v.checked),collected:!!(a.collected||v.collected)}});await writeRoom({drawers_state:merged});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data){applySharedState(data);roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}}
-async function joinOrCreate(mode){const nick=document.getElementById('nicknameInput').value.trim();if(nick.length<2){document.getElementById('onlineError').textContent='Nickname minimal 2 karakter.';return}nickname=nick;document.getElementById('onlineError').textContent='Menghubungkan…';try{
+async function joinOrCreate(mode){const nick=document.getElementById('nicknameInput').value.trim();if(nick.length<2){document.getElementById('onlineError').textContent='Nickname minimal 2 karakter.';return}nickname=nick;startMazeBgmFromUserAction();unlockMazeEventSfx();document.getElementById('onlineError').textContent='Menghubungkan…';try{
  if(mode==='create'){roomCode=randomCode();mapNo=1+Math.floor(Math.random()*100);roomExpiresAt=Date.now()+300000;const row={code:roomCode,host_id:playerId,map_no:mapNo,status:'waiting',expires_at:new Date(roomExpiresAt).toISOString(),keys:[],unlocked:[],explored:[],drawers_state:[],powered_lamps:[],monster_state:[],game_over:false};const {error}=await supabase.from('maze_rooms').insert(row);if(error)throw error;isHost=true;}
  else{roomCode=document.getElementById('roomCodeInput').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode))throw new Error('Kode harus 6 karakter.');const {data,error}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(error)throw error;if(!data)throw new Error('Kode tidak ditemukan atau sudah kedaluwarsa.');if(new Date(data.expires_at).getTime()<Date.now()||data.status!=='waiting')throw new Error('Kode sudah kedaluwarsa atau permainan telah dimulai.');onlineRoom=data;mapNo=data.map_no;roomExpiresAt=new Date(data.expires_at).getTime();isHost=false;}
  const {count,error:countErr}=await supabase.from('maze_players').select('*',{count:'exact',head:true}).eq('room_code',roomCode).gt('last_seen',new Date(Date.now()-60000).toISOString());if(countErr)throw countErr;if(count>=4)throw new Error('Room sudah penuh (maksimal 4 pemain).');const {error:playerErr}=await supabase.from('maze_players').insert({id:playerId,room_code:roomCode,nickname,last_seen:new Date().toISOString(),x:cellPos(1,1).x,z:cellPos(1,1).z,yaw:0,pitch:0,flash_on:false});if(playerErr)throw playerErr;
@@ -1014,6 +1014,29 @@ for (const [name, source] of Object.entries(mazeEventSfxSources)) {
   audio.setAttribute('playsinline', '');
   mazeEventSfxPlayers[name] = audio;
 }
+function unlockMazeEventSfx() {
+  // Buka izin audio efek saat tap Gabung/Buat masih menjadi aktivasi pengguna.
+  for (const audio of Object.values(mazeEventSfxPlayers)) {
+    if (!audio || !audio.paused) continue;
+    const wasMuted = audio.muted;
+    audio.muted = true;
+    try {
+      const result = audio.play();
+      if (result && typeof result.then === 'function') {
+        result.then(() => {
+          audio.pause();
+          try { audio.currentTime = 0; } catch (_) {}
+          audio.muted = wasMuted;
+        }).catch(() => { audio.muted = wasMuted; });
+      } else {
+        audio.pause();
+        try { audio.currentTime = 0; } catch (_) {}
+        audio.muted = wasMuted;
+      }
+    } catch (_) { audio.muted = wasMuted; }
+  }
+}
+
 function playMazeEventSfx(name) {
   const audio = mazeEventSfxPlayers[name];
   if (!audio) return;

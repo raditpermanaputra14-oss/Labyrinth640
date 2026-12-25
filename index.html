@@ -126,9 +126,18 @@
   .monster-respawn-row strong{color:#ffd36a;font-variant-numeric:tabular-nums}
   .respawn-empty{color:#8498af;font-size:11px;font-weight:600}
 
+  #perfHud{position:fixed;left:10px;top:10px;z-index:9999;padding:5px 8px;border:1px solid #6d829955;border-radius:8px;background:#07101dcc;color:#8fffc0;font:700 11px/1.2 ui-monospace,monospace;pointer-events:none;backdrop-filter:blur(5px)}
+  #mapLoader{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,#142236 0%,#05070b 72%);color:#eaf2ff;text-align:center;padding:24px}
+  #mapLoader .loader-title{font-size:clamp(18px,4vw,25px);font-weight:900;letter-spacing:.1em}
+  #mapLoader .loader-sub{font-size:12px;color:#9db2cc}
+  #mapLoader .loader-track{width:min(260px,75vw);height:6px;border-radius:99px;background:#26364b;overflow:hidden}
+  #mapLoader .loader-track:after{content:"";display:block;width:38%;height:100%;border-radius:99px;background:#69d9ff;animation:mapLoad 1.1s ease-in-out infinite alternate}
+  @keyframes mapLoad{from{transform:translateX(-10%)}to{transform:translateX(180%)}}
 </style>
 </head>
 <body>
+<div id="perfHud">FPS --</div>
+<div id="mapLoader"><div style="font-size:38px">🧭</div><div class="loader-title">MENYIAPKAN LABIRIN</div><div class="loader-track"></div><div class="loader-sub" id="loaderStatus">Memuat objek map tanpa mengurangi detail...</div></div>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning">WASPADA MONSTER MENDEKAT</div><div id="blink"></div><div id="jumpscare"><div>👹</div><strong>TERTANGKAP!</strong></div>
 <div id="hud">
   <div class="topbar">
@@ -196,7 +205,7 @@ const supabase=createClient('https://hyucnfxabyyeegxhozzn.supabase.co','sb_publi
 const host=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);scene.fog=new THREE.FogExp2(0x02040a,.031);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,0);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',precision:'mediump',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,.72));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
 const ambient=new THREE.AmbientLight(0x253247,.10);scene.add(ambient);
 const flashlight=new THREE.SpotLight(0xffffff,82,25,Math.PI/5,.48,1.35);scene.add(flashlight);scene.add(flashlight.target);
 const yellowFlashlight=new THREE.SpotLight(0xffd52a,105,23,Math.PI/4,.52,1.25);yellowFlashlight.visible=false;scene.add(yellowFlashlight);scene.add(yellowFlashlight.target);
@@ -1103,6 +1112,25 @@ function playMazeEventSfx(name) {
 }
 
 let last=performance.now(),mapTick=0,batteryTick=0;
+let fpsFrames=0,fpsStamp=performance.now(),fpsShown=0,lastRenderAt=0,lastQualityCheck=performance.now();
+const mobileLowEnd=matchMedia('(max-width: 900px)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+let renderInterval=mobileLowEnd?1000/30:0;
+let renderScale=Math.min(devicePixelRatio,mobileLowEnd?.72:.9);
+function updatePerformance(now){
+ if(now-fpsStamp>=500){
+  fpsShown=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;
+  const el=document.getElementById('perfHud');if(el)el.textContent='FPS '+fpsShown;
+ }
+ if(now-lastQualityCheck>2200){
+  lastQualityCheck=now;
+  if(mobileLowEnd){
+   const target=fpsShown<22?.52:fpsShown<28?.60:fpsShown<38?.68:.76;
+   const next=Math.min(devicePixelRatio,target);
+   if(Math.abs(next-renderScale)>.035){renderScale=next;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight,false);}
+  }
+ }
+}
+
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;updateMazeBgm(dt);
  if(welcomePending){welcomeDelay-=dt;if(welcomeDelay<=0){welcomePending=false;welcomeActive=true;welcomeRemaining=5;welcomeLast=now;const w=document.getElementById('welcome');w.style.display='flex';w.classList.remove('fading');playMazeEventSfx('aec');}}
  if(welcomeActive){
@@ -1145,7 +1173,14 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
  renderer.render(scene,camera);
 }
-rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
+camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+requestAnimationFrame(()=>setTimeout(()=>{
+ document.getElementById('loaderStatus').textContent='Membangun lorong, ruangan, lampu, laci, dan monster...';
+ setTimeout(()=>{
+  try{rebuild();document.getElementById('mapLoader').style.display='none';requestAnimationFrame(animate);}
+  catch(err){document.getElementById('loaderStatus').textContent='Gagal memuat map: '+(err?.message||err);console.error(err);}
+ },40);
+},0));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body>

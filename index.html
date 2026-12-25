@@ -306,7 +306,7 @@ function rebuild(){
  floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),materials.floor);floorMesh.rotation.x=-Math.PI/2;floorMesh.position.y=0;world.add(floorMesh);
  ceilingMesh=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),new THREE.MeshStandardMaterial({color:0x080d15,roughness:1,side:THREE.DoubleSide}));ceilingMesh.rotation.x=Math.PI/2;ceilingMesh.position.y=WALL;world.add(ceilingMesh);
  const geo=new THREE.BoxGeometry(CELL,WALL,CELL);
- // Four large side rooms with a single entrance each; all entrances connect to the main maze.
+ // Eight large side rooms with one locked entrance each; entrances are connected below.
  const colors=['kuning','biru','merah','hijau','kuning','biru','merah','hijau'];
  let roomCenters=[];
  const candidates=[];
@@ -331,7 +331,7 @@ function rebuild(){
   entries.sort((a,b)=>Number(grid[a.oz]?.[a.ox]!==0)-Number(grid[b.oz]?.[b.ox]!==0));
   let ent=entries.find(e=>e.ox>0&&e.oz>0&&e.ox<N-1&&e.oz<N-1&&grid[e.oz][e.ox]===0) || entries[0];
   grid[ent.z][ent.x]=0;
-  rooms.push({cx,cz,entryX:ent.x,entryZ:ent.z,innerX:ent.ix,innerZ:ent.iz,color:colors[i]});
+  rooms.push({cx,cz,entryX:ent.x,entryZ:ent.z,innerX:ent.ix,innerZ:ent.iz,outerX:ent.ox,outerZ:ent.oz,color:colors[i]});
  }
  // Connect every corridor dead end back into another corridor, without cutting through rooms.
  const roomZone=(x,z)=>rooms.some(r=>Math.abs(x-r.cx)<=3&&Math.abs(z-r.cz)<=3);
@@ -369,6 +369,42 @@ function rebuild(){
   if(!found)return false;let cur=goal;while(cur){grid[cur[1]][cur[0]]=0;cur=prev.get(keyAt(cur[0],cur[1]));}return true;
  };
  if(!routeBfs(true))routeBfs(false);
+ // Guarantee every room entrance, every corridor tile, spawn, and exit belongs
+ // to one connected corridor network. Room interiors remain separated by their
+ // intended locked doorway; after unlocking it, the entire room is reachable.
+ const inRoomFootprint=(x,z)=>rooms.some(r=>Math.abs(x-r.cx)<=3&&Math.abs(z-r.cz)<=3);
+ const carveRoute=(sx,sz,isGoal)=>{
+  const q=[[sx,sz]],prev=new Map([[keyAt(sx,sz),null]]);let goal=null;
+  for(let qi=0;qi<q.length&&!goal;qi++){
+   const [x,z]=q[qi];if(isGoal(x,z)){goal=[x,z];break;}
+   for(const [nx,nz] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+    if(nx<1||nz<1||nx>N-2||nz>N-2||inRoomFootprint(nx,nz))continue;
+    const k=keyAt(nx,nz);if(prev.has(k))continue;prev.set(k,[x,z]);q.push([nx,nz]);
+   }
+  }
+  if(!goal)return false;let cur=goal;while(cur){grid[cur[1]][cur[0]]=0;cur=prev.get(keyAt(cur[0],cur[1]));}return true;
+ };
+ // Give every room door an open, connected corridor cell on its outside.
+ for(const r of rooms)carveRoute(1,1,(x,z)=>x===r.outerX&&z===r.outerZ);
+ // Keep the exit reachable from spawn.
+ carveRoute(1,1,(x,z)=>x===N-2&&z===N-2);
+ // Connect any remaining isolated corridor floor component to the main network.
+ const floodCorridors=()=>{
+  const seen=new Set(),q=[[1,1]];seen.add(keyAt(1,1));
+  for(let i=0;i<q.length;i++){
+   const [x,z]=q[i];
+   for(const [nx,nz] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+    if(nx<1||nz<1||nx>N-2||nz>N-2||grid[nz][nx]!==0||inRoomFootprint(nx,nz))continue;
+    const k=keyAt(nx,nz);if(!seen.has(k)){seen.add(k);q.push([nx,nz]);}
+   }
+  }
+  return seen;
+ };
+ let connected=floodCorridors();
+ for(let z=1;z<N-1;z++)for(let x=1;x<N-1;x++){
+  if(grid[z][x]!==0||inRoomFootprint(x,z)||connected.has(keyAt(x,z)))continue;
+  if(carveRoute(x,z,(tx,tz)=>connected.has(keyAt(tx,tz))))connected=floodCorridors();
+ }
  // Keep the spawn and exit cells open even if a room layout touched their vicinity.
  grid[1][1]=0;grid[N-2][N-2]=0;
  // Rebuild all wall meshes after creating the rooms and their connected entrances.

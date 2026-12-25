@@ -559,9 +559,7 @@ function drawMap(){let c=document.getElementById('map'),ctx=c.getContext('2d'),s
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!explored.has(keyAt(x,y)))continue;ctx.fillStyle=grid[y]?.[x]?'#657487':'#1b354a';ctx.fillRect(x*s,y*s,s+.25,s+.25)}
  doors.forEach(d=>{if(!d.exit&&!explored.has(keyAt(d.x,d.z)))return;ctx.fillStyle=d.unlocked?'#293b4d':(d.exit?'#18d98b':`#${keyColors[d.color].toString(16).padStart(6,'0')}`);ctx.fillRect(d.x*s,d.z*s,s,s)});
  drawers.forEach(d=>{if(d.insideRoom)return;ctx.fillStyle=d.wasOpened?'#28e66b':'#e5c77a';ctx.fillRect((d.x+.22)*s,(d.z+.22)*s,s*.56,s*.56);if(d.item?.type==='key'&&['kuning','biru','merah','hijau'].includes(d.item.color)&&!d.collected){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,s*.16);ctx.strokeRect((d.x+.08)*s,(d.z+.08)*s,s*.84,s*.84);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((d.x+.5)*s,(d.z+.5)*s,s*.17,0,Math.PI*2);ctx.fill();}});
- // External drawers only; monster positions are red and wall-lamp positions blue.
- 
- monsters.forEach(m=>{const [mx,mz]=cellFromWorld(m.group.position.x,m.group.position.z);if(!m.eliminated){ctx.fillStyle='#ff3030';ctx.beginPath();ctx.arc((mx+.5)*s,(mz+.5)*s,s*.48,0,Math.PI*2);ctx.fill()}});
+ // External drawers only; monster positions are intentionally hidden on the map.
  wallLamps.forEach(l=>{ctx.fillStyle='#268bff';ctx.fillRect((l.x+.18)*s,(l.z+.18)*s,s*.64,s*.64)});
  let px=Math.round(camera.position.x/CELL+(N-1)/2),pz=Math.round(camera.position.z/CELL+(N-1)/2);
  // Exit is the only permanent landmark on an otherwise undiscovered map.

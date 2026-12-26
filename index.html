@@ -318,11 +318,11 @@ function addBloodWallText(text,position,rotationY,width=2.85,height=2.55,fontSiz
  let size=fontSize,lines=wrap(size),lineHeight=size*1.34;
  while(lines.length*lineHeight>1550&&size>34){size-=2;lines=wrap(size);lineHeight=size*1.34;}
  ctx.font=`900 ${size}px Georgia, "Times New Roman", serif`;
- ctx.shadowColor='#ff001e';ctx.shadowBlur=12;ctx.fillStyle='#ed182c';ctx.strokeStyle='#350008';ctx.lineWidth=5;
+ ctx.shadowColor='#ff001e';ctx.shadowBlur=18;ctx.fillStyle='#ff263b';ctx.strokeStyle='#240006';ctx.lineWidth=7;
  let y=Math.max(70,(1800-lines.length*lineHeight)/2);
  for(const line of lines){if(!line){y+=lineHeight*.55;continue;}ctx.strokeText(line,1024,y);ctx.fillText(line,1024,y);y+=lineHeight;}
  // Subtle blood drips beneath selected letter strokes, not across the words.
- ctx.shadowBlur=5;for(let i=0;i<18;i++){const x=90+(i*233)%1860;const yy=Math.min(1680,Math.max(120,y-90)+((i*47)%95));const len=12+(i*13)%42;ctx.strokeStyle=i%3?'#a90019':'#ed182c';ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+(i%2?2:-2),yy+len);ctx.stroke();}
+ ctx.shadowBlur=7;for(let i=0;i<18;i++){const x=90+(i*233)%1860;const yy=Math.min(1680,Math.max(120,y-90)+((i*47)%95));const len=12+(i*13)%42;ctx.strokeStyle=i%3?'#a90019':'#ed182c';ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+(i%2?2:-2),yy+len);ctx.stroke();}
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer?.capabilities?.getMaxAnisotropy?.()||4;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
  const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mat);sign.position.copy(position);sign.rotation.y=rotationY;sign.renderOrder=3;propGroup.add(sign);return sign;
@@ -347,7 +347,7 @@ function addMazeLoreSigns(rooms){
   else if(r.entryX===r.cx+3){wx=r.cx-3;wz=r.cz;rot=Math.PI/2;nx=1;nz=0;}
   else{wx=r.cx+3;wz=r.cz;rot=-Math.PI/2;nx=-1;nz=0;}
   const pos=cellPos(wx,wz);pos.x+=nx*(CELL/2+0.025);pos.z+=nz*(CELL/2+0.025);pos.y=1.82;
-  addBloodWallText(lore[i]||'',pos,rot,CELL*.92,2.55,58);
+  addBloodWallText(lore[i]||'',pos,rot,CELL*.96,2.85,118);
  });
 }
 function rebuild(){

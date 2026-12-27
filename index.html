@@ -202,20 +202,7 @@ const supabase=createClient('https://hyucnfxabyyeegxhozzn.supabase.co','sb_publi
 const host=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);scene.fog=new THREE.FogExp2(0x02040a,.031);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,0);
-// Adaptive performance profile: keeps every game object and feature, while scaling only render workload.
-const perfMemory=Number(navigator.deviceMemory)||2;
-const perfCores=Number(navigator.hardwareConcurrency)||2;
-const perfSmallScreen=Math.min(innerWidth,innerHeight)<500;
-const perfTier=(perfMemory<=2||perfCores<=4)?'low':(perfMemory<=4||perfCores<=6)?'mid':'high';
-const perfConfig={
- low:{fps:30,minRatio:.45,initialRatio:.58,maxRatio:.72},
- mid:{fps:45,minRatio:.52,initialRatio:.70,maxRatio:.86},
- high:{fps:60,minRatio:.60,initialRatio:.82,maxRatio:1}
-}[perfTier];
-let adaptivePixelRatio=Math.min(devicePixelRatio||1,perfConfig.initialRatio);
-if(perfSmallScreen)adaptivePixelRatio=Math.max(perfConfig.minRatio,adaptivePixelRatio*.94);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:perfTier==='low'?'low-power':'high-performance',precision:perfTier==='low'?'mediump':'highp'});
-renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
 const ambient=new THREE.AmbientLight(0x253247,.10);scene.add(ambient);
 const flashlight=new THREE.SpotLight(0xffffff,82,25,Math.PI/5,.48,1.35);scene.add(flashlight);scene.add(flashlight.target);
 const yellowFlashlight=new THREE.SpotLight(0xffd52a,105,23,Math.PI/4,.52,1.25);yellowFlashlight.visible=false;scene.add(yellowFlashlight);scene.add(yellowFlashlight.target);
@@ -1174,18 +1161,7 @@ function playMazeEventSfx(name) {
 }
 
 let last=performance.now(),mapTick=0,batteryTick=0;
-// Frame pacing: low-end phones run the complete simulation at a stable 30 FPS;
-// stronger devices receive a higher cap. Rendering resolution adapts independently.
-let perfLastFrame=0,perfSampleStart=performance.now(),perfWorkTotal=0,perfWorkSamples=0,perfLastAdjust=performance.now();
-let perfFrameInterval=1000/perfConfig.fps;
-function animate(now){
- requestAnimationFrame(animate);
- if(document.hidden)return;
- if(perfLastFrame&&now-perfLastFrame<perfFrameInterval-1)return;
- const frameStart=performance.now();
- const elapsed=perfLastFrame?Math.min((now-perfLastFrame)/1000,.08):1/perfConfig.fps;
- perfLastFrame=now;
- let dt=Math.min(elapsed,.05);last=now;updateMazeBgm(dt);
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;updateMazeBgm(dt);
  if(spawnAECAnimation){const a=spawnAECAnimation;a.elapsed=(a.elapsed+dt)%6;const fadeIn=a.elapsed<3;const progress=fadeIn?a.elapsed/3:1-(a.elapsed-3)/3;a.material.opacity=Math.max(0,Math.min(1,progress));a.paint(fadeIn?Math.min(1,a.elapsed/2.35):1);}
  if(welcomePending){welcomeDelay-=dt;if(welcomeDelay<=0){welcomePending=false;welcomeActive=true;welcomeRemaining=5;welcomeLast=now;const w=document.getElementById('welcome');w.style.display='flex';w.classList.remove('fading');playMazeEventSfx('aec');}}
  if(welcomeActive){
@@ -1227,28 +1203,9 @@ function animate(now){
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
  renderer.render(scene,camera);
- // Measure the full frame workload and gently adapt internal resolution without changing assets or effects.
- const workMs=performance.now()-frameStart;
- perfWorkTotal+=workMs;perfWorkSamples++;
- if(now-perfLastAdjust>2200){
-  const avg=perfWorkSamples?perfWorkTotal/perfWorkSamples:0;
-  const budget=1000/perfConfig.fps;
-  let nextRatio=adaptivePixelRatio;
-  if(avg>budget*.82)nextRatio=Math.max(perfConfig.minRatio,adaptivePixelRatio-.06);
-  else if(avg<budget*.48)nextRatio=Math.min(Math.min(devicePixelRatio||1,perfConfig.maxRatio),adaptivePixelRatio+.025);
-  if(Math.abs(nextRatio-adaptivePixelRatio)>.005){
-   adaptivePixelRatio=nextRatio;
-   renderer.setPixelRatio(adaptivePixelRatio);
-   renderer.setSize(innerWidth,innerHeight,false);
-  }
-  perfWorkTotal=0;perfWorkSamples=0;perfLastAdjust=now;
- }
 }
-
-// Performance profile diagnostics (informational; no gameplay features are disabled).
-console.info('[Labirin Gelap] Adaptive profile:', {tier:perfTier, fpsCap:perfConfig.fps, pixelRatio:adaptivePixelRatio, memoryGB:perfMemory, cores:perfCores});
 rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>

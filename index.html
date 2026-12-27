@@ -126,13 +126,6 @@
   .monster-respawn-row strong{color:#ffd36a;font-variant-numeric:tabular-nums}
   .respawn-empty{color:#8498af;font-size:11px;font-weight:600}
 
-
-  .blood-lettering{font-family:Georgia,'Times New Roman',serif;color:#b20d1b;text-shadow:0 0 4px #280006,0 0 12px #a00012;}
-  #exitLore{display:none;position:fixed;inset:0;z-index:12;background:#020207ed;align-items:center;justify-content:center;padding:20px;pointer-events:auto}
-  #exitLore .lore-card{width:min(720px,94vw);max-height:86vh;overflow:auto;padding:clamp(20px,4vw,36px);background:linear-gradient(145deg,#16070b,#050508 72%);border:1px solid #78131d;border-radius:8px;box-shadow:0 0 32px #75000c88,inset 0 0 35px #4b000833;text-align:center}
-  #exitLore h2{margin:0 0 18px;font:900 clamp(22px,4vw,34px) Georgia,serif;letter-spacing:.08em;color:#c01625;text-shadow:0 0 8px #e00020}
-  #exitLore p{margin:0;color:#c52a35;font:700 clamp(16px,2.6vw,22px)/1.65 Georgia,serif;text-shadow:0 0 8px #73000c}
-  #exitLore button{margin-top:22px;background:#290a10;border-color:#8e202a;color:#f3c6ca}
 </style>
 </head>
 <body>
@@ -192,7 +185,6 @@
   </div>
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
-<div id="exitLore"><div class="lore-card"><h2 class="blood-lettering">CATATAN TERAKHIR</h2><p>Sejarah cerita Dewi Sandra dikatakan Dewi Sandra dan kedua temannya memiliki konflik khusus yang berkaitan dengan asmara</p><button id="closeExitLore">TUTUP</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
 <div id="onlinePanel"><div class="intro"><h1>MODE ONLINE</h1><p>Masukkan nickname yang akan terlihat oleh pemain lain.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
@@ -308,47 +300,34 @@ function makeMaze(){
 
 function addBox(group,w,h,d,mat,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;group.add(m);return m}
 
-function addBloodWallText(text,position,rotationY,width=2.85,height=2.55,fontSize=52){
- // High-resolution lettering keeps the wall writing crisp even when viewed from a distance.
- const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=2048;
- const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
- ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';
- const paragraphs=String(text).split('\n');const maxWidth=1880;
- const wrap=(size)=>{ctx.font=`900 ${size}px Georgia, "Times New Roman", serif`;const lines=[];for(const para of paragraphs){let line='';for(const word of para.split(/\s+/)){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.push('');}if(lines.at(-1)==='')lines.pop();return lines;};
- let size=fontSize,lines=wrap(size),lineHeight=size*1.2;
- while(lines.length*lineHeight>1780&&size>34){size-=2;lines=wrap(size);lineHeight=size*1.2;}
- ctx.font=`900 ${size}px Georgia, "Times New Roman", serif`;
- ctx.shadowColor='#ff001e';ctx.shadowBlur=5;ctx.fillStyle='#ff3048';ctx.strokeStyle='#170006';ctx.lineWidth=6;
- let y=Math.max(90,(2048-lines.length*lineHeight)/2);
- for(const line of lines){if(!line){y+=lineHeight*.55;continue;}ctx.strokeText(line,1024,y);ctx.fillText(line,1024,y);y+=lineHeight;}
- // Subtle blood drips beneath selected letter strokes, not across the words.
- ctx.shadowBlur=3;for(let i=0;i<18;i++){const x=90+(i*233)%1860;const yy=Math.min(1920,Math.max(120,y-90)+((i*47)%95));const len=12+(i*13)%42;ctx.strokeStyle=i%3?'#a90019':'#ed182c';ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+(i%2?2:-2),yy+len);ctx.stroke();}
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer?.capabilities?.getMaxAnisotropy?.()||4;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
- const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mat);sign.position.copy(position);sign.rotation.y=rotationY;sign.renderOrder=3;propGroup.add(sign);return sign;
+let spawnAECAnimation=null;
+function makeBloodSign(text,{x,y,z,rotationY,width=2.9,height=2.35,fontSize=58,animated=false}={}){
+ const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1400;
+ const ctx=canvas.getContext('2d');
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+ const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:1,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
+ mesh.position.set(x,y,z);mesh.rotation.y=rotationY;mesh.renderOrder=5;propGroup.add(mesh);
+ const lines=[];ctx.textAlign='center';ctx.textBaseline='middle';
+ const words=String(text).split(/\s+/);let line='';ctx.font=`900 ${fontSize}px Georgia, 'Times New Roman', serif`;
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>1820&&line){lines.push(line);line=word}else line=test;}if(line)lines.push(line);
+ const lineHeight=fontSize*1.34;const startY=700-(lines.length-1)*lineHeight/2;
+ function paint(reveal=1){ctx.clearRect(0,0,2048,1400);ctx.save();ctx.beginPath();ctx.rect(0,0,2048*reveal,1400);ctx.clip();ctx.font=`900 ${fontSize}px Georgia, 'Times New Roman', serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=9;ctx.strokeStyle='#210006';ctx.fillStyle='#ff263b';ctx.shadowColor='#f00020';ctx.shadowBlur=9;
+  lines.forEach((ln,i)=>{const yy=startY+i*lineHeight;ctx.strokeText(ln,1024,yy);ctx.fillText(ln,1024,yy)});
+  // Blood drips below the lettering.
+  ctx.shadowBlur=4;for(let i=0;i<Math.min(18,lines.length*4);i++){const xx=160+(i*311)%1728,yy=Math.min(1270,startY+lines.length*lineHeight/2+8+(i*19)%32),len=18+(i*23)%65;ctx.strokeStyle='#b50920';ctx.lineWidth=5+(i%3)*2;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx-2,yy+len);ctx.stroke();}
+  ctx.restore();texture.needsUpdate=true;
+ }
+ paint(animated?0:1);
+ if(animated)spawnAECAnimation={material,paint,elapsed:0};
+ return mesh;
 }
-function addMazeLoreSigns(rooms){
- const spawn=cellPos(1,0);addBloodWallText('Konon, tempat ini dulunya merupakan tempat rahasia yang ditinggalkan setelah sebuah kejadian misterius. Sejak saat itu, tak seorang pun mengetahui apa yang sebenarnya terjadi di dalamnya. Lorong-lorongnya tetap terbuka, seolah menunggu seseorang untuk menemukan rahasia yang terkubur di balik kegelapan.\n\nSesuatu aneh muncul di tempat ini, berlarilah ke tempat yang lebih terang jika ada sesuatu yang mendekat atau gunakan cahaya berwarna kuning. Konon katanya cahaya ini memiliki keterikatan khusus dengan cerita sejarah Dewi Sandra.',new THREE.Vector3(spawn.x,1.52,spawn.z+CELL*.505),0,2.85,2.5,28);
- const lore=[
- 'Banyak orang mengatakan sosok putih yang menjaga tempat ini merupakan sosok iblis',
- 'Cahaya kuning dikenal sebagai ketentraman oleh masyarakat zaman dahulu',
- 'Tidak ada yang tahu pastinya kapan bangunan ini ada, masyarakat percaya bangunan ini sudah ada sejak 640 tahun yang lalu.',
- 'Beberapa orang berspekulasi, Dewi Sandra dan kedua temannya pernah bertemu di satu tempat yang besar berliku-liku, kedua temannya dikatakan sering berselisih paham',
- 'Dewi Sandra konon katanya sering bersama ke dua temannya, salah satunya menyukai permainan labirin.',
- 'Dibuku sejarah Dewi Sandra, tercatat ada seorang pemuda yang menjadi teman Dewi Sandra, dia dijuluki sang cahaya',
- 'Ratusan tahun yang lalu masyarakat percaya cahaya umumnya bisa mengusir iblis jahat',
- 'Sejarah Dewi Sandra, sebagian besar menceritakan kehidupan Dewi Sandra sebagai pemimpin rakyatnya'
- ];
- rooms.forEach((r,i)=>{
-  // Put each note on the inside face of the wall opposite its locked doorway.
-  let wx,wz,rot,nx,nz;
-  if(r.entryZ===r.cz-3){wx=r.cx;wz=r.cz+3;rot=Math.PI;nx=0;nz=-1;}
-  else if(r.entryZ===r.cz+3){wx=r.cx;wz=r.cz-3;rot=0;nx=0;nz=1;}
-  else if(r.entryX===r.cx+3){wx=r.cx-3;wz=r.cz;rot=Math.PI/2;nx=1;nz=0;}
-  else{wx=r.cx+3;wz=r.cz;rot=-Math.PI/2;nx=-1;nz=0;}
-  const pos=cellPos(wx,wz);pos.x+=nx*(CELL/2+0.025);pos.z+=nz*(CELL/2+0.025);pos.y=1.82;
-  addBloodWallText(lore[i]||'',pos,rot,5.8,3.0,200);
- });
+function addSpawnWallWriting(sp){
+ // Cerita spawn dipasang pada dinding depan, dibuat lebih besar dan tajam.
+ const story='Konon, tempat ini dulunya merupakan tempat rahasia yang ditinggalkan setelah sebuah kejadian misterius. Sejak saat itu, tak seorang pun mengetahui apa yang sebenarnya terjadi di dalamnya. Lorong-lorongnya tetap terbuka, seolah menunggu seseorang untuk menemukan rahasia yang terkubur di balik kegelapan.\n\nSesuatu aneh muncul di tempat ini, berlarilah ke tempat yang lebih terang jika ada sesuatu yang mendekat atau gunakan cahaya berwarna kuning. Konon katanya cahaya ini memiliki keterikatan khusus dengan cerita sejarah Dewi Sandra.';
+ makeBloodSign(story,{x:sp.x,y:1.48,z:sp.z-CELL*.495,rotationY:0,width:2.95,height:2.35,fontSize:54});
+ // AEC ditempatkan di dinding samping yang berbeda agar tidak menyatu dengan cerita spawn.
+ makeBloodSign('AEC',{x:sp.x-CELL*.495,y:1.78,z:sp.z,rotationY:Math.PI/2,width:2.75,height:1.75,fontSize:270,animated:true});
 }
 function rebuild(){
  while(world.children.length)world.remove(world.children[0]);
@@ -466,7 +445,6 @@ function rebuild(){
  for(let z=0;z<N;z++)for(let x=0;x<N;x++)if(grid[z][x]){const p=cellPos(x,z);wallDummy.position.set(p.x,WALL/2,p.z);wallDummy.updateMatrix();wallInstances.setMatrixAt(wallIndex++,wallDummy.matrix)}
  wallInstances.instanceMatrix.needsUpdate=true;wallGroup.add(wallInstances);
  rooms.forEach(r=>{const p=cellPos(r.entryX,r.entryZ);let mesh=addBox(doorGroup,2.65,2.8,.28,new THREE.MeshStandardMaterial({color:keyColors[r.color],roughness:.5,metalness:.15}),p.x,1.4,p.z);doors.push({x:r.entryX,z:r.entryZ,color:r.color,mesh,unlocked:false,room:true,roomData:r})});
- addMazeLoreSigns(rooms);
  // Exit gate is at the far end of the maze.
  const ex=N-2,ez=N-2,ep=cellPos(ex,ez);let exitMesh=addBox(doorGroup,2.7,2.9,.3,new THREE.MeshStandardMaterial({color:0x20d98b,emissive:0x064d2b}),ep.x,1.45,ep.z);
  doors.push({x:ex,z:ez,color:'keluar',mesh:exitMesh,unlocked:false,exit:true});
@@ -524,6 +502,7 @@ function rebuild(){
  }
  // Spawn marker blue and exit beacon.
  const sp=cellPos(1,1);camera.position.set(sp.x,1.65,sp.z);
+ addSpawnWallWriting(sp);
  let spawnDisc=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:0x278cff}));spawnDisc.rotation.x=-Math.PI/2;spawnDisc.position.set(sp.x,.025,sp.z);propGroup.add(spawnDisc);
  let spawnGlow=new THREE.PointLight(0x247dff,1.5,5);spawnGlow.position.set(sp.x,1,sp.z);propGroup.add(spawnGlow);
  // A permanently lit wall lamp marks the spawn area and provides safe ambient light.
@@ -559,7 +538,6 @@ function updateBattery(){
 function updateKeys(){let list=[...keysOwned].map(k=>keyLabels[k]||k);let value=list.length?list.join(', '):'Belum ada';document.getElementById('invKeys').textContent=value}
 function drawerDistance(d){let p=cellPos(d.x,d.z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z)}
 function showMessage(t){let el=document.getElementById('message');el.textContent=t;el.style.display='block';clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.display='none',2600)}
-document.getElementById('closeExitLore')?.addEventListener('click',()=>{document.getElementById('exitLore').style.display='none'});
 function interact(){
  if(!nearest)return;
  if(nearest.kind==='drawer'){
@@ -575,7 +553,7 @@ function interact(){
   }else{d.opened=false;d.front.position.copy(d.frontHome);openedDrawer=null;document.getElementById('interactBtn').textContent='BUKA LACI';if(online)syncSharedDrawers()}
  }else if(nearest.kind==='door'){
   let d=nearest.data;if(d.unlocked)return;
-  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();if(d.exit){document.getElementById('exitLore').style.display='flex';}showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
+  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
   else showMessage(d.exit?'Cari kunci keluar di laci salah satu ruangan.':'Kamu membutuhkan kunci '+keyLabels[d.color]+'.');
  }else if(nearest.kind==='chest'){
   const now=performance.now();
@@ -1157,6 +1135,7 @@ function playMazeEventSfx(name) {
 
 let last=performance.now(),mapTick=0,batteryTick=0;
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;updateMazeBgm(dt);
+ if(spawnAECAnimation){const a=spawnAECAnimation;a.elapsed=(a.elapsed+dt)%6;const fadeIn=a.elapsed<3;const progress=fadeIn?a.elapsed/3:1-(a.elapsed-3)/3;a.material.opacity=Math.max(0,Math.min(1,progress));a.paint(fadeIn?Math.min(1,a.elapsed/2.35):1);}
  if(welcomePending){welcomeDelay-=dt;if(welcomeDelay<=0){welcomePending=false;welcomeActive=true;welcomeRemaining=5;welcomeLast=now;const w=document.getElementById('welcome');w.style.display='flex';w.classList.remove('fading');playMazeEventSfx('aec');}}
  if(welcomeActive){
   if(!welcomePaused){welcomeRemaining-=dt;if(welcomeRemaining<=0){welcomeActive=false;welcomeTransition=true;const w=document.getElementById('welcome');w.classList.add('fading');setTimeout(()=>{w.style.display='none';document.body.classList.remove('intro-active');welcomeTransition=false;document.getElementById('mapPanel').style.display='none';},1150);}}

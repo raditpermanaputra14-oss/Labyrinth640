@@ -141,7 +141,7 @@
 </style>
 </head>
 <body>
-<div id="startupLoader"><div>MENYIAPKAN LABIRIN</div><div class="loadTrack"><div class="loadBar"></div></div><small id="startupLoaderStatus">Menyiapkan sistem permainan...</small></div>
+<div id="startupLoader"><div>MENYIAPKAN LABIRIN</div><div class="loadTrack"><div class="loadBar"></div></div><small>Memuat dunia dan sistem permainan...</small></div>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning">WASPADA MONSTER MENDEKAT</div><div id="blink"></div><div id="jumpscare"><div>👹</div><strong>TERTANGKAP!</strong></div>
 <div id="hud">
   <div class="topbar">
@@ -205,15 +205,8 @@
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-let supabase=null,supabaseLoading=null;
-async function ensureSupabase(){
- if(supabase)return supabase;
- if(!supabaseLoading)supabaseLoading=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(({createClient})=>{
-  supabase=createClient('https://hyucnfxabyyeegxhozzn.supabase.co','sb_publishable_TfssNZ6Hq21nSpsR9QGXRA_f3BzF1CN');
-  return supabase;
- }).catch(error=>{supabaseLoading=null;throw error});
- return supabaseLoading;
-}
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabase=createClient('https://hyucnfxabyyeegxhozzn.supabase.co','sb_publishable_TfssNZ6Hq21nSpsR9QGXRA_f3BzF1CN');
 const host=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);scene.fog=new THREE.FogExp2(0x02040a,.031);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,0);
@@ -285,7 +278,7 @@ async function syncSharedKeys(){if(!online)return;const {data:old}=await supabas
 async function syncSharedUnlocks(){if(!online)return;const {data:old}=await supabase.from('maze_rooms').select('unlocked').eq('code',roomCode).single();const unlocked=[...new Set([...(old?.unlocked||[]),...doors.filter(d=>d.unlocked).map(d=>keyAt(d.x,d.z))])];await writeRoom({unlocked});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data)roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}
 async function syncSharedLamps(){if(!online)return;const {data:old}=await supabase.from('maze_rooms').select('powered_lamps').eq('code',roomCode).single();const powered=[...new Set([...(old?.powered_lamps||[]),...wallLamps.map((l,i)=>l.powered?i:null).filter(i=>i!==null)])];await writeRoom({powered_lamps:powered});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data)roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}
 async function syncSharedDrawers(){if(!online)return;const local=drawers.map(d=>({opened:!!d.wasOpened,checked:!!d.checked,collected:!!d.collected}));const {data:old,error}=await supabase.from('maze_rooms').select('drawers_state').eq('code',roomCode).single();if(error){console.warn('Drawer sync read:',error.message);return;}const previous=Array.isArray(old?.drawers_state)?old.drawers_state:[];const merged=local.map((v,i)=>{const a=previous[i]||{};return {opened:!!(a.opened||v.opened),checked:!!(a.checked||v.checked),collected:!!(a.collected||v.collected)}});await writeRoom({drawers_state:merged});const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();if(data){applySharedState(data);roomChannel?.send({type:'broadcast',event:'state',payload:{room:data}})}}
-async function joinOrCreate(mode){try{await ensureSupabase()}catch(error){document.getElementById('onlineError').textContent='Koneksi sistem online gagal dimuat. Periksa internet lalu coba lagi.';return}const nick=document.getElementById('nicknameInput').value.trim();if(nick.length<2){document.getElementById('onlineError').textContent='Nickname minimal 2 karakter.';return}nickname=nick;startMazeBgmFromUserAction();unlockMazeEventSfx();document.getElementById('onlineError').textContent='Menghubungkan…';try{
+async function joinOrCreate(mode){const nick=document.getElementById('nicknameInput').value.trim();if(nick.length<2){document.getElementById('onlineError').textContent='Nickname minimal 2 karakter.';return}nickname=nick;startMazeBgmFromUserAction();unlockMazeEventSfx();document.getElementById('onlineError').textContent='Menghubungkan…';try{
  if(mode==='create'){roomCode=randomCode();mapNo=1+Math.floor(Math.random()*100);roomExpiresAt=Date.now()+300000;const row={code:roomCode,host_id:playerId,map_no:mapNo,status:'waiting',expires_at:new Date(roomExpiresAt).toISOString(),keys:[],unlocked:[],explored:[],drawers_state:[],powered_lamps:[],monster_state:[],game_over:false};const {error}=await supabase.from('maze_rooms').insert(row);if(error)throw error;isHost=true;}
  else{roomCode=document.getElementById('roomCodeInput').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode))throw new Error('Kode harus 6 karakter.');const {data,error}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(error)throw error;if(!data)throw new Error('Kode tidak ditemukan atau sudah kedaluwarsa.');if(new Date(data.expires_at).getTime()<Date.now()||data.status!=='waiting')throw new Error('Kode sudah kedaluwarsa atau permainan telah dimulai.');onlineRoom=data;mapNo=data.map_no;roomExpiresAt=new Date(data.expires_at).getTime();isHost=false;}
  const {count,error:countErr}=await supabase.from('maze_players').select('*',{count:'exact',head:true}).eq('room_code',roomCode).gt('last_seen',new Date(Date.now()-60000).toISOString());if(countErr)throw countErr;if(count>=4)throw new Error('Room sudah penuh (maksimal 4 pemain).');const {error:playerErr}=await supabase.from('maze_players').insert({id:playerId,room_code:roomCode,nickname,last_seen:new Date().toISOString(),x:cellPos(1,1).x,z:cellPos(1,1).z,yaw:0,pitch:0,flash_on:false});if(playerErr)throw playerErr;
@@ -332,8 +325,7 @@ function makeMaze(){
  }
 }
 
-const sharedUnitBoxGeometry=new THREE.BoxGeometry(1,1,1);
-function addBox(group,w,h,d,mat,x,y,z){let m=new THREE.Mesh(sharedUnitBoxGeometry,mat);m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;group.add(m);return m}
+function addBox(group,w,h,d,mat,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;group.add(m);return m}
 
 let spawnAECAnimation=null;
 function makeBloodSign(text,{x,y,z,rotationY,width=2.9,height=2.35,fontSize=58,animated=false}={}){
@@ -555,8 +547,7 @@ function rebuild(){
  glow.position.set(ep.x,1.4,ep.z);
  // Little roof beams make the ceiling visually legible inside the maze.
  const beamMat=new THREE.MeshStandardMaterial({color:0x111a26,roughness:1});
- const beamPositions=[];for(let z=1;z<N-1;z+=4)for(let x=1;x<N-1;x+=4)if(grid[z][x]===0)beamPositions.push(cellPos(x,z));
- if(beamPositions.length){const beamGeo=new THREE.BoxGeometry(CELL*.85,.12,.12);const beams=new THREE.InstancedMesh(beamGeo,beamMat,beamPositions.length);const beamDummy=new THREE.Object3D();beamPositions.forEach((p,i)=>{beamDummy.position.set(p.x,WALL-.08,p.z);beamDummy.updateMatrix();beams.setMatrixAt(i,beamDummy.matrix)});beams.instanceMatrix.needsUpdate=true;propGroup.add(beams)}
+ for(let z=1;z<N-1;z+=4)for(let x=1;x<N-1;x+=4){if(grid[z][x]===0){let p=cellPos(x,z);addBox(propGroup,CELL*.85,.12,.12,beamMat,p.x,WALL-.08,p.z)}}
  document.getElementById('steps').textContent=`• MAP ${mapNo}/100`;
  updateBattery();updateKeys();drawMap();
 }
@@ -1248,10 +1239,9 @@ function animate(now){requestAnimationFrame(animate);if(now-lastDrawFrame<frameB
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
  renderer.render(scene,camera);
- if(!window.__mazeFirstFrameShown){window.__mazeFirstFrameShown=true;const loader=document.getElementById('startupLoader');if(loader){const status=document.getElementById('startupLoaderStatus');if(status)status.textContent='Labirin siap. Memulai permainan...';loader.style.opacity='0';loader.style.transition='opacity .45s ease';setTimeout(()=>loader.remove(),480);}}
 }
-const loaderStatus=document.getElementById('startupLoaderStatus');if(loaderStatus)loaderStatus.textContent='Membangun labirin dan menyiapkan objek...';
-setTimeout(()=>{try{rebuild();updateNearbyLampLights();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);}catch(error){console.error('Gagal menyiapkan labirin:',error);const status=document.getElementById('startupLoaderStatus');if(status)status.textContent='Gagal memuat labirin. Muat ulang halaman.';}},80);
+rebuild();updateNearbyLampLights();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
+requestAnimationFrame(()=>requestAnimationFrame(()=>{const loader=document.getElementById('startupLoader');if(loader){loader.style.opacity='0';loader.style.transition='opacity .35s ease';setTimeout(()=>loader.remove(),380);}}));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,renderScale));renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body>

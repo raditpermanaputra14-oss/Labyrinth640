@@ -191,6 +191,13 @@
   </div>
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
+<div id="exitStoryOverlay" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.92);align-items:center;justify-content:center;padding:22px;box-sizing:border-box">
+ <div style="width:min(760px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#17131a,#08090d);border:2px solid #9d2636;box-shadow:0 0 35px #8d102c88;padding:clamp(20px,4vw,38px);color:#f3e8e8;text-align:center;border-radius:12px">
+  <h1 style="color:#ff354d;letter-spacing:.12em;margin:0 0 18px">CATATAN TERAKHIR</h1>
+  <p style="font-size:clamp(17px,2.5vw,23px);line-height:1.75;margin:0 0 24px">Sejarah cerita Dewi Sandra dikatakan Dewi Sandra dan kedua temannya memiliki konflik khusus yang berkaitan dengan asmara.</p>
+  <button id="exitStoryClose" style="padding:12px 30px;background:#8e1e30;color:white;border:1px solid #ff6578;border-radius:8px;font-weight:800">TUTUP</button>
+ </div>
+</div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
 <div id="onlinePanel"><div class="intro"><h1>MODE ONLINE</h1><p>Masukkan nickname yang akan terlihat oleh pemain lain.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
@@ -458,6 +465,31 @@ function rebuild(){
  for(let z=0;z<N;z++)for(let x=0;x<N;x++)if(grid[z][x]){const p=cellPos(x,z);wallDummy.position.set(p.x,WALL/2,p.z);wallDummy.updateMatrix();wallInstances.setMatrixAt(wallIndex++,wallDummy.matrix)}
  wallInstances.instanceMatrix.needsUpdate=true;wallGroup.add(wallInstances);
  rooms.forEach(r=>{const p=cellPos(r.entryX,r.entryZ);let mesh=addBox(doorGroup,2.65,2.8,.28,new THREE.MeshStandardMaterial({color:keyColors[r.color],roughness:.5,metalness:.15}),p.x,1.4,p.z);doors.push({x:r.entryX,z:r.entryZ,color:r.color,mesh,unlocked:false,room:true,roomData:r})});
+ // Delapan catatan sejarah Dewi Sandra dipasang pada sisi dalam dinding tiap ruangan terkunci.
+ const roomWallStories=[
+ 'Banyak orang mengatakan sosok putih yang menjaga tempat ini merupakan sosok iblis.',
+ 'Cahaya kuning dikenal sebagai ketentraman oleh masyarakat zaman dahulu.',
+ 'Tidak ada yang tahu pastinya kapan bangunan ini ada, masyarakat percaya bangunan ini sudah ada sejak 640 tahun yang lalu.',
+ 'Beberapa orang berspekulasi, Dewi Sandra dan kedua temannya pernah bertemu di satu tempat yang besar berliku-liku, kedua temannya dikatakan sering berselisih paham.',
+ 'Dewi Sandra konon katanya sering bersama ke dua temannya, salah satunya menyukai permainan labirin.',
+ 'Dibuku sejarah Dewi Sandra, tercatat ada seorang pemuda yang menjadi teman Dewi Sandra, dia dijuluki sang cahaya.',
+ 'Ratusan tahun yang lalu masyarakat percaya cahaya umumnya bisa mengusir iblis jahat.',
+ 'Sejarah Dewi Sandra, sebagian besar menceritakan kehidupan Dewi Sandra sebagai pemimpin rakyatnya.'
+ ];
+ rooms.forEach((r,i)=>{
+  let wx,wz,rot;
+  if(r.entryZ===r.cz-3){wx=r.cx;wz=r.cz+3;rot=Math.PI;}
+  else if(r.entryZ===r.cz+3){wx=r.cx;wz=r.cz-3;rot=0;}
+  else if(r.entryX===r.cx-3){wx=r.cx+3;wz=r.cz;rot=-Math.PI/2;}
+  else {wx=r.cx-3;wz=r.cz;rot=Math.PI/2;}
+  const wp=cellPos(wx,wz);
+  const nx=Math.sin(rot),nz=Math.cos(rot);
+  makeBloodSign(roomWallStories[i],{
+   x:wp.x+nx*(CELL/2-.035),y:1.48,z:wp.z+nz*(CELL/2-.035),
+   rotationY:rot,width:3.05,height:2.35,fontSize:43
+  });
+ });
+
  // Exit gate is at the far end of the maze.
  const ex=N-2,ez=N-2,ep=cellPos(ex,ez);let exitMesh=addBox(doorGroup,2.7,2.9,.3,new THREE.MeshStandardMaterial({color:0x20d98b,emissive:0x064d2b}),ep.x,1.45,ep.z);
  doors.push({x:ex,z:ez,color:'keluar',mesh:exitMesh,unlocked:false,exit:true});
@@ -566,7 +598,7 @@ function interact(){
   }else{d.opened=false;d.front.position.copy(d.frontHome);openedDrawer=null;document.getElementById('interactBtn').textContent='BUKA LACI';if(online)syncSharedDrawers()}
  }else if(nearest.kind==='door'){
   let d=nearest.data;if(d.unlocked)return;
-  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
+  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();if(d.exit){showMessage('Pintu keluar terbuka!');document.getElementById('exitStoryOverlay').style.display='flex'}else showMessage('Pintu '+keyLabels[d.color]+' terbuka!')}
   else showMessage(d.exit?'Cari kunci keluar di laci salah satu ruangan.':'Kamu membutuhkan kunci '+keyLabels[d.color]+'.');
  }else if(nearest.kind==='chest'){
   const now=performance.now();
@@ -587,6 +619,7 @@ function interact(){
  }
 }
 document.getElementById('interactBtn').onclick=(e)=>{e.preventDefault();e.stopPropagation();interact()};
+document.getElementById('exitStoryClose').onclick=()=>{document.getElementById('exitStoryOverlay').style.display='none'};
 document.getElementById('flashBtn').onclick=()=>{
  if(whiteReload>0)return;
  flashOn=!flashOn;flashlight.visible=flashOn&&whiteCharge>0;updateBattery();broadcastMyPosition();

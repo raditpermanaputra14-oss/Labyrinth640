@@ -108,6 +108,9 @@
   #compassPanel .compass-heading{font-size:11px;color:#a9bdd4;font-weight:900;letter-spacing:.08em}
   #compassArrowWrap{width:86px;height:86px;margin:9px auto;border:2px solid #8da9c8aa;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#172b40,#07101b 70%);box-shadow:inset 0 0 15px #000}
   #compassArrow{font-size:58px;line-height:1;color:#ff5353;text-shadow:0 0 10px #ff242488;transform:rotate(0deg);transition:transform .12s linear}
+  #multiMonsterArrows{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 4px;text-align:left}
+  .monster-bearing{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #ff656577;border-radius:9px;background:#241018;color:#ffe6e8;font-size:11px;font-weight:800}
+  .monster-bearing b{font-size:25px;line-height:1;color:#ff4d5c;text-shadow:0 0 8px #ff263b88;display:inline-block;min-width:27px;text-align:center}
   #compassDirection{font-size:16px;font-weight:1000;color:#f4f8ff;letter-spacing:.04em}
   #compassDistance{font-size:11px;color:#a9bdd4;margin-top:4px}
   #compassStatus{font-size:12px;color:#9fb2c9;margin-top:8px;line-height:1.4}
@@ -149,7 +152,7 @@
     <div class="compass-heading">GHOSTMETER</div>
     <div class="walkie-signal">
       <div>
-        <div class="walkie-signal-label">DETEKSI MONSTER</div>
+        <div class="walkie-signal-label" id="chasingCount">MONSTER MENGEJAR: 0</div>
         <div id="signalValue" class="signal-caption">NONE</div>
       </div>
       <div id="dangerSignal" aria-label="Tidak ada sinyal" title="NONE">
@@ -157,6 +160,7 @@
       </div>
     </div>
     <div id="compassArrowWrap"><div id="compassArrow">↑</div></div>
+    <div id="multiMonsterArrows" aria-label="Arah monster yang mengejar"></div>
     <div id="compassDirection">TIDAK ADA SINYAL</div>
     <div id="compassDistance">—</div>
     <div id="compassStatus">Ghostmeter aktif saat monster mulai terdeteksi.</div>
@@ -695,26 +699,32 @@ let compassTick=0;
 function updateMonsterCompass(now=performance.now(),force=false){
  const panel=document.getElementById('compassPanel');if(!panel||(!force&&panel.style.display!=='block')||(!force&&now-compassTick<100))return;
  compassTick=now;
- const arrow=document.getElementById('compassArrow'),direction=document.getElementById('compassDirection'),distance=document.getElementById('compassDistance'),status=document.getElementById('compassStatus');
- const pc=cellFromWorld(camera.position.x,camera.position.z);let best=null;
- // Hanya monster yang sudah memiliki target pengejaran yang memancarkan arah.
+ const arrow=document.getElementById('compassArrow'),arrowWrap=document.getElementById('compassArrowWrap'),multi=document.getElementById('multiMonsterArrows'),direction=document.getElementById('compassDirection'),distance=document.getElementById('compassDistance'),status=document.getElementById('compassStatus'),countLabel=document.getElementById('chasingCount');
+ const pc=cellFromWorld(camera.position.x,camera.position.z);const candidates=[];
+ // Hitung seluruh monster aktif yang sedang mengejar pemain mana pun dan berada dalam jangkauan.
  for(const m of monsters){
   if(m.eliminated||!m.group.visible||!m.aggroTargetId)continue;
-  const mc=cellFromWorld(m.group.position.x,m.group.position.z);
-  const route=findPath(pc[0],pc[1],mc[0],mc[1]);
-  // Target yang dikejar dan rekan di sekitar monster dapat menerima petunjuk hingga 14 langkah jalur.
+  const mc=cellFromWorld(m.group.position.x,m.group.position.z);const route=findPath(pc[0],pc[1],mc[0],mc[1]);
   if(!route||route.length>14)continue;
-  if(!best||route.length<best.route.length)best={m,route};
+  const dx=m.group.position.x-camera.position.x,dz=m.group.position.z-camera.position.z;
+  const deg=(Math.atan2(dx,-dz)+yaw)*180/Math.PI;
+  const dirs=['DEPAN','DEPAN KANAN','KANAN','BELAKANG KANAN','BELAKANG','BELAKANG KIRI','KIRI','DEPAN KIRI'];
+  const sector=((Math.round(deg/45)%8)+8)%8;
+  candidates.push({m,route,deg,dir:dirs[sector],distance:route.length*CELL});
  }
- if(!best){arrow.style.transform='rotate(0deg)';direction.textContent='TIDAK ADA SINYAL';distance.textContent='—';status.textContent='Tidak ada monster yang sedang mengejar dalam jangkauan 43.4 m.';return;}
- const dx=best.m.group.position.x-camera.position.x,dz=best.m.group.position.z-camera.position.z;
- const relative=Math.atan2(dx,-dz)+yaw;
- const deg=relative*180/Math.PI;
- arrow.style.transform=`rotate(${deg}deg)`;
- const dirs=['DEPAN','DEPAN KANAN','KANAN','BELAKANG KANAN','BELAKANG','BELAKANG KIRI','KIRI','DEPAN KIRI'];
- const sector=((Math.round(deg/45)%8)+8)%8;
- direction.textContent=dirs[sector];distance.textContent=`JARAK: ${(best.route.length*CELL).toFixed(1)} m`;
- status.textContent=String(best.m.aggroTargetId)===String(playerId)?'Monster sedang mengejar kamu.':'Monster sedang mengejar rekan satu tim.';
+ candidates.sort((a,b)=>a.route.length-b.route.length);
+ if(countLabel)countLabel.textContent=`MONSTER MENGEJAR: ${candidates.length}`;
+ if(!candidates.length){arrowWrap.style.display='grid';multi.style.display='none';multi.innerHTML='';arrow.style.transform='rotate(0deg)';direction.textContent='TIDAK ADA SINYAL';distance.textContent='—';status.textContent='Tidak ada monster yang sedang mengejar dalam jangkauan 43.4 m.';return;}
+ const best=candidates[0];
+ if(candidates.length===1){arrowWrap.style.display='grid';multi.style.display='none';multi.innerHTML='';arrow.style.transform=`rotate(${best.deg}deg)`;direction.textContent=best.dir;distance.textContent=`JARAK: ${best.distance.toFixed(1)} m`;}
+ else{
+  arrowWrap.style.display='none';multi.style.display='grid';
+  multi.innerHTML=candidates.map((c,i)=>{const n=i+1;return `<div class="monster-bearing"><b style="transform:rotate(${c.deg}deg)">↑</b><span>MONSTER ${n}<br>${c.dir} · ${c.distance.toFixed(1)} m</span></div>`}).join('');
+  direction.textContent=`${candidates.length} MONSTER TERDETEKSI`;
+  distance.textContent=`TERDEKAT: ${best.distance.toFixed(1)} m`;
+ }
+ const chasingYou=candidates.filter(c=>String(c.m.aggroTargetId)===String(playerId)).length;
+ status.textContent=chasingYou?`${chasingYou} monster mengejar kamu${candidates.length>chasingYou?`; ${candidates.length-chasingYou} mengejar rekan tim`:''}.`:`Semua ${candidates.length} monster sedang mengejar rekan satu tim.`;
 }
 document.getElementById('compassBtn').addEventListener('click',e=>{
  e.preventDefault();e.stopPropagation();const p=document.getElementById('compassPanel');const open=p.style.display!=='block';p.style.display=open?'block':'none';

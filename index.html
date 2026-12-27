@@ -202,7 +202,11 @@ const supabase=createClient('https://hyucnfxabyyeegxhozzn.supabase.co','sb_publi
 const host=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);scene.fog=new THREE.FogExp2(0x02040a,.031);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,0);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=700?.72:.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});const lowEndMobile=innerWidth<=900;
+const cpuCores=navigator.hardwareConcurrency||4;
+const deviceRam=navigator.deviceMemory||2;
+const lowCpuDevice=lowEndMobile&&(cpuCores<=4||deviceRam<=2);
+renderer.setPixelRatio(Math.min(devicePixelRatio,lowCpuDevice?.36:lowEndMobile?.44:.62));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.domElement.className='webgl';host.appendChild(renderer.domElement);
 const ambient=new THREE.AmbientLight(0x253247,.10);scene.add(ambient);
 const flashlight=new THREE.SpotLight(0xffffff,82,25,Math.PI/5,.48,1.35);scene.add(flashlight);scene.add(flashlight.target);
 const yellowFlashlight=new THREE.SpotLight(0xffd52a,105,23,Math.PI/4,.52,1.25);yellowFlashlight.visible=false;scene.add(yellowFlashlight);scene.add(yellowFlashlight.target);
@@ -344,7 +348,7 @@ function addSpawnWallWriting(sp){
 }
 function rebuild(){
  while(world.children.length)world.remove(world.children[0]);
- doors=[];drawers=[];keysOwned.clear();whiteCharge=100;whiteReload=0;yellowCharge=0;yellowBatteryStock=0;lampBatteryStock=0;won=false;openedDrawer=null;nearest=null;explored=new Set();wallLamps=[];monsters=[];lootChest=null;flashOn=false;yellowOn=false;flashlight.visible=false;yellowFlashlight.visible=false;
+ pathDoorVersion++;pathCache.clear();doors=[];drawers=[];keysOwned.clear();whiteCharge=100;whiteReload=0;yellowCharge=0;yellowBatteryStock=0;lampBatteryStock=0;won=false;openedDrawer=null;nearest=null;explored=new Set();wallLamps=[];monsters=[];lootChest=null;flashOn=false;yellowOn=false;flashlight.visible=false;yellowFlashlight.visible=false;
  makeMaze();grid[2][1]=0;wallGroup=new THREE.Group();propGroup=new THREE.Group();doorGroup=new THREE.Group();world.add(wallGroup,propGroup,doorGroup);
  floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),materials.floor);floorMesh.rotation.x=-Math.PI/2;floorMesh.position.y=0;world.add(floorMesh);
  ceilingMesh=new THREE.Mesh(new THREE.PlaneGeometry(N*CELL,N*CELL),new THREE.MeshStandardMaterial({color:0x080d15,roughness:1,side:THREE.DoubleSide}));ceilingMesh.rotation.x=Math.PI/2;ceilingMesh.position.y=WALL;world.add(ceilingMesh);
@@ -566,7 +570,7 @@ function interact(){
   }else{d.opened=false;d.front.position.copy(d.frontHome);openedDrawer=null;document.getElementById('interactBtn').textContent='BUKA LACI';if(online)syncSharedDrawers()}
  }else if(nearest.kind==='door'){
   let d=nearest.data;if(d.unlocked)return;
-  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
+  if(keysOwned.has(d.color)){d.unlocked=true;pathDoorVersion++;pathCache.clear();d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
   else showMessage(d.exit?'Cari kunci keluar di laci salah satu ruangan.':'Kamu membutuhkan kunci '+keyLabels[d.color]+'.');
  }else if(nearest.kind==='chest'){
   const now=performance.now();
@@ -653,7 +657,16 @@ function drawMap(){let c=document.getElementById('map'),ctx=c.getContext('2d'),s
  if(online)for(const g of remotePlayers.values()){const [rx,rz]=cellFromWorld(g.position.x,g.position.z);ctx.fillStyle='#28e66b';ctx.beginPath();ctx.arc((rx+.5)*s,(rz+.5)*s,s*.43,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d8ffe5';ctx.lineWidth=Math.max(1.5,s*.09);ctx.stroke();const ry=g.rotation.y;ctx.beginPath();ctx.moveTo((rx+.5)*s,(rz+.5)*s);ctx.lineTo((rx+.5)*s-Math.sin(ry)*s*.95,(rz+.5)*s-Math.cos(ry)*s*.95);ctx.stroke();}
 }
 function cellFromWorld(x,z){return [Math.max(0,Math.min(N-1,Math.round(x/CELL+(N-1)/2))),Math.max(0,Math.min(N-1,Math.round(z/CELL+(N-1)/2)))];}
+const pathCache=new Map();let pathDoorVersion=0;
 function findPath(sx,sz,tx,tz){
+ const cacheKey=`${pathDoorVersion}:${sx},${sz}>${tx},${tz}`;
+ const cached=pathCache.get(cacheKey),stamp=performance.now();
+ if(cached&&stamp-cached.t<(lowCpuDevice?850:600))return cached.value;
+ const value=findPathUncached(sx,sz,tx,tz);
+ if(pathCache.size>1400){for(const [k,v] of pathCache){if(stamp-v.t>(lowCpuDevice?850:600))pathCache.delete(k);}if(pathCache.size>1800)pathCache.clear();}
+ pathCache.set(cacheKey,{t:stamp,value});return value;
+}
+function findPathUncached(sx,sz,tx,tz){
  const start=keyAt(sx,sz),goal=keyAt(tx,tz),q=[[sx,sz]],prev=new Map([[start,null]]);
  for(let i=0;i<q.length;i++){const [x,z]=q[i];if(x===tx&&z===tz)break;
   for(const [nx,nz] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
@@ -1163,7 +1176,9 @@ function playMazeEventSfx(name) {
 }
 
 let last=performance.now(),mapTick=0,batteryTick=0,remoteLightTick=0;
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;updateMazeBgm(dt);
+const targetFrameMs=lowEndMobile?(lowCpuDevice?41.666:33.333):22.222;
+let lastPresentedFrame=0,monsterAiAccumulator=0,monsterUiAccumulator=0;
+function animate(now){requestAnimationFrame(animate);if(now-lastPresentedFrame<targetFrameMs)return;lastPresentedFrame=now;let dt=Math.min((now-last)/1000,.06);last=now;updateMazeBgm(dt);
  if(spawnAECAnimation){const a=spawnAECAnimation;a.elapsed=(a.elapsed+dt)%6;const fadeIn=a.elapsed<3;const progress=fadeIn?a.elapsed/3:1-(a.elapsed-3)/3;a.material.opacity=Math.max(0,Math.min(1,progress));a.paint(fadeIn?Math.min(1,a.elapsed/2.35):1);}
  if(welcomePending){welcomeDelay-=dt;if(welcomeDelay<=0){welcomePending=false;welcomeActive=true;welcomeRemaining=5;welcomeLast=now;const w=document.getElementById('welcome');w.style.display='flex';w.classList.remove('fading');playMazeEventSfx('aec');}}
  if(welcomeActive){
@@ -1191,8 +1206,16 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
   for(const d of doors){if(d.unlocked)continue;const p=cellPos(d.x,d.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'door',data:d,dist});if(dist<best){best=dist;nearest={kind:'door',data:d}}}
   if(lootChest){const p=cellPos(lootChest.x,lootChest.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'chest',data:lootChest,dist});if(dist<best){best=dist;nearest={kind:'chest',data:lootChest}}}
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
-  if(!online|| (isHost&&onlineRoom?.status==='playing'))updateMonsters(dt,now);
-  updateDangerSignal(now);updateMonsterCompass(now);updateMonsterRespawnAlerts();
+  monsterAiAccumulator+=dt;
+  if(monsterAiAccumulator>=(lowCpuDevice?.10:.075)){
+   const aiDt=monsterAiAccumulator;monsterAiAccumulator=0;
+   if(!online||(isHost&&onlineRoom?.status==='playing'))updateMonsters(aiDt,now);
+  }
+  monsterUiAccumulator+=dt;
+  if(monsterUiAccumulator>=(lowCpuDevice?.20:.12)){
+   monsterUiAccumulator=0;
+   updateDangerSignal(now);updateMonsterCompass(now);updateMonsterRespawnAlerts();
+  }
   const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');
@@ -1207,7 +1230,7 @@ function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/
  renderer.render(scene,camera);
 }
 rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=900?(lowCpuDevice?.36:.44):.62));renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>

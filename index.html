@@ -321,14 +321,11 @@ function makeMaze(){
 function addBox(group,w,h,d,mat,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;group.add(m);return m}
 
 let spawnAECAnimation=null;
-function makeBloodSign(text,{x,y,z,rotationY,width=2.9,height=2.35,fontSize=58,animated=false,litByFlashlight=false}={}){
+function makeBloodSign(text,{x,y,z,rotationY,width=2.9,height=2.35,fontSize=58,animated=false}={}){
  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1400;
  const ctx=canvas.getContext('2d');
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
- // Tulisan ruangan memakai material fisik agar hanya terbaca saat terkena cahaya.
- const material=litByFlashlight
-  ? new THREE.MeshStandardMaterial({map:texture,transparent:true,opacity:1,side:THREE.DoubleSide,depthWrite:false,roughness:1,metalness:0,emissive:0x000000,emissiveIntensity:0,toneMapped:true})
-  : new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:1,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
+ const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:1,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
  mesh.position.set(x,y,z);mesh.rotation.y=rotationY;mesh.renderOrder=5;propGroup.add(mesh);
  const lines=[];ctx.textAlign='center';ctx.textBaseline='middle';
@@ -491,7 +488,7 @@ function rebuild(){
   // Offset positif mencegah tulisan tertutup oleh mesh dinding (z-occlusion).
   makeBloodSign(roomWallStories[i],{
    x:wp.x+nx*(CELL/2+.10),y:1.48,z:wp.z+nz*(CELL/2+.10),
-   rotationY:rot,width:3.05,height:2.35,fontSize:43,litByFlashlight:true
+   rotationY:rot,width:3.05,height:2.35,fontSize:43
   });
  });
 

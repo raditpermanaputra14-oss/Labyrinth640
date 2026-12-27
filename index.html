@@ -104,6 +104,8 @@
 
   #compassBtn{z-index:6;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #compassBtn:active{transform:scale(.94);background:#203550}
+  #compassBtn.monster-alert{background:#5b1018;border-color:#ff3434;color:#fff;animation:compassAlert .65s ease-in-out infinite alternate;box-shadow:0 0 8px #ff2020,0 0 20px #ff202088}
+  @keyframes compassAlert{from{box-shadow:0 0 4px #ff2020;background:#351018}to{box-shadow:0 0 18px #ff2020,0 0 30px #ff2020aa;background:#8c101b}}
   #compassPanel{display:none;position:absolute;z-index:7;right:12px;top:68px;width:min(230px,70vw);padding:13px;background:#06101bf2;border:1px solid #83a6cb;border-radius:15px;box-shadow:0 10px 30px #000b;pointer-events:auto;text-align:center}
   #compassPanel .compass-heading{font-size:11px;color:#a9bdd4;font-weight:900;letter-spacing:.08em}
   #compassArrowWrap{width:86px;height:86px;margin:9px auto;border:2px solid #8da9c8aa;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#172b40,#07101b 70%);box-shadow:inset 0 0 15px #000}
@@ -697,7 +699,7 @@ function updateLockedDoorDistances(force=false){
 }
 let compassTick=0;
 function updateMonsterCompass(now=performance.now(),force=false){
- const panel=document.getElementById('compassPanel');if(!panel||(!force&&panel.style.display!=='block')||(!force&&now-compassTick<100))return;
+ const panel=document.getElementById('compassPanel');if(!panel||(!force&&now-compassTick<100))return;
  compassTick=now;
  const arrow=document.getElementById('compassArrow'),arrowWrap=document.getElementById('compassArrowWrap'),multi=document.getElementById('multiMonsterArrows'),direction=document.getElementById('compassDirection'),distance=document.getElementById('compassDistance'),status=document.getElementById('compassStatus'),countLabel=document.getElementById('chasingCount');
  const pc=cellFromWorld(camera.position.x,camera.position.z);const candidates=[];
@@ -714,6 +716,7 @@ function updateMonsterCompass(now=performance.now(),force=false){
  }
  candidates.sort((a,b)=>a.route.length-b.route.length);
  if(countLabel)countLabel.textContent=`MONSTER MENGEJAR: ${candidates.length}`;
+ const compassBtn=document.getElementById('compassBtn');if(compassBtn)compassBtn.classList.toggle('monster-alert',candidates.length>0&&panel.style.display!=='block');
  if(!candidates.length){arrowWrap.style.display='grid';multi.style.display='none';multi.innerHTML='';arrow.style.transform='rotate(0deg)';direction.textContent='TIDAK ADA SINYAL';distance.textContent='—';status.textContent='Tidak ada monster yang sedang mengejar dalam jangkauan 43.4 m.';return;}
  const best=candidates[0];
  if(candidates.length===1){arrowWrap.style.display='grid';multi.style.display='none';multi.innerHTML='';arrow.style.transform=`rotate(${best.deg}deg)`;direction.textContent=best.dir;distance.textContent=`JARAK: ${best.distance.toFixed(1)} m`;}
@@ -727,7 +730,7 @@ function updateMonsterCompass(now=performance.now(),force=false){
  status.textContent=chasingYou?`${chasingYou} monster mengejar kamu${candidates.length>chasingYou?`; ${candidates.length-chasingYou} mengejar rekan tim`:''}.`:`Semua ${candidates.length} monster sedang mengejar rekan satu tim.`;
 }
 document.getElementById('compassBtn').addEventListener('click',e=>{
- e.preventDefault();e.stopPropagation();const p=document.getElementById('compassPanel');const open=p.style.display!=='block';p.style.display=open?'block':'none';
+ e.preventDefault();e.stopPropagation();const p=document.getElementById('compassPanel');const open=p.style.display!=='block';p.style.display=open?'block':'none';document.getElementById('compassBtn').classList.remove('monster-alert');
  document.getElementById('compassBtn').setAttribute('aria-expanded',String(open));
  document.getElementById('walkiePanel').style.display='none';document.getElementById('walkieBtn').setAttribute('aria-expanded','false');
  document.getElementById('mapPanel').style.display='none';document.getElementById('inventoryPanel').style.display='none';document.getElementById('chatPanel').style.display='none';

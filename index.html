@@ -484,8 +484,10 @@ function rebuild(){
   else {wx=r.cx-3;wz=r.cz;rot=Math.PI/2;}
   const wp=cellPos(wx,wz);
   const nx=Math.sin(rot),nz=Math.cos(rot);
+  // Letakkan bidang tulisan sedikit melewati permukaan dalam dinding.
+  // Offset positif mencegah tulisan tertutup oleh mesh dinding (z-occlusion).
   makeBloodSign(roomWallStories[i],{
-   x:wp.x+nx*(CELL/2-.035),y:1.48,z:wp.z+nz*(CELL/2-.035),
+   x:wp.x+nx*(CELL/2+.10),y:1.48,z:wp.z+nz*(CELL/2+.10),
    rotationY:rot,width:3.05,height:2.35,fontSize:43
   });
  });

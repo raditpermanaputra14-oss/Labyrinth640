@@ -282,12 +282,43 @@ body #hpCctv button{padding:0;border:1px solid #5c6b60;border-radius:6px;overflo
 #cctvView div{display:flex;justify-content:center;gap:10px;padding:6px}
 body #monsterWarning{z-index:10!important}
 </style>
+<style id="stasiun">
+body:not(.g-kompas) #compassBtn,body:not(.g-hp) #walkieBtn,body:not(.g-putih) #flashBtn,body:not(.g-kuning) #yellowBtn,body:not(.g-ransel) #inventoryBtn,body:not(.g-peta) #mapBtn,body:not(.g-ht) #chatBtn,body:not(.g-putih) #wWrap,body:not(.g-kuning) #yWrap{display:none!important}
+.actions .icon-btn.muncul{animation:muncul .7s cubic-bezier(.2,1.8,.4,1)}
+@keyframes muncul{from{transform:scale(0);opacity:0}}
+#thought{position:fixed;left:8%;right:8%;bottom:24%;z-index:6;text-align:center;font:italic 20px Georgia,serif;color:#fff;text-shadow:0 2px 6px #000,0 0 12px #000;opacity:0;transition:opacity .4s;pointer-events:none}
+#thought.show{opacity:1}
+#pcView{display:none;position:fixed;inset:0;z-index:9;background:#05080d;flex-direction:column;padding:6px max(8px,env(safe-area-inset-left));gap:6px;touch-action:manipulation}
+#pcView header,#pcView footer{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+#pcView button{padding:7px 12px}#pcView button:disabled,#hlStart:disabled{opacity:.45}
+#pcView main{flex:1;min-height:0;display:flex;gap:8px}
+#pcFeeds{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:4px}
+#pcFeeds.one{grid-template-columns:1fr}
+#pcFeeds canvas{width:100%;height:100%;min-height:0;object-fit:contain;background:#000}
+#pcFeeds .noconn{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:26px;color:#ff6a5c;border:1px solid #26313f}
+#pcFeeds .noconn small{font-size:12px;color:#8fa2ba}
+#pcView aside{width:min(250px,32vw);display:flex;flex-direction:column;gap:5px;min-height:0;font-size:12px;background:#0b0f17;border:1px solid #26313f;border-radius:10px;padding:7px}
+.lc{overflow-y:auto;touch-action:pan-y;text-align:left;overflow-wrap:anywhere;line-height:1.5;font-size:11px}
+.lc b{color:#8cc8ff}.lc .sys{color:#ffd36a}
+#pcChat{flex:1;min-height:0}
+#pcView form,#hlForm{display:flex;gap:4px}
+#pcView input,#hlForm input{flex:1;min-width:0;background:#101d2c;color:#fff;border:1px solid #60758e;border-radius:8px;padding:6px;font-size:14px}
+#hlStatus{font-weight:900;font-size:13px;margin-bottom:6px}
+body #hlStart{width:100%;padding:7px}
+#hlViewers{font-size:10px;color:#ff9aa8;margin:5px 0}
+#hlFeeds{display:grid;grid-template-columns:1fr 1fr;gap:4px}#hlFeeds.one{grid-template-columns:1fr}
+#hlFeeds canvas{display:block;width:100%;aspect-ratio:16/9;pointer-events:none}
+#hlChat{max-height:90px;margin:5px 0}
+body #hlForm button{padding:4px 9px}
+.hp-grid span{line-height:1.15;text-align:center}
+@media (max-height:430px){.hp-logo{font-size:26px!important}.hp-grid u{width:36px;height:36px;font-size:18px}.hp-grid{gap:4px 2px}}
+</style>
 </head>
 <body>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
 <div id="hud">
   <div class="topbar">
-    <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br>⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></div>
+    <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br><span id="wWrap">⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　</span><span id="yWrap">🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></span></div>
     <div class="actions">
       <button id="compassBtn" class="icon-btn" aria-label="Ghostmeter" title="Ghostmeter" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#ff5a5a" stroke="none"/></svg></button>
       <button id="walkieBtn" class="icon-btn" aria-label="Walkie talkie" title="Walkie talkie" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="15" rx="2"/><path d="M9 7V2M10 11h4M10 14h4"/><circle cx="12" cy="18" r="1.3"/></svg></button>
@@ -389,7 +420,7 @@ function createRemote(id,name){
  yellowBeam.rotation.x=Math.PI/2;yellowBeam.position.set(.12,1.45,-5);yellowBeam.visible=false;g.add(yellowBeam);
  const tc=document.createElement('canvas');tc.width=512;tc.height=128;const tx=tc.getContext('2d');tx.fillStyle='#fff';tx.font='bold 48px system-ui';tx.textAlign='center';tx.strokeStyle='#07101b';tx.lineWidth=8;tx.strokeText(String(name||'Pemain').slice(0,18),256,78);tx.fillText(String(name||'Pemain').slice(0,18),256,78);
  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthTest:false}));tag.position.y=2.35;tag.scale.set(2.8,.7,1);g.add(tag);
- g.userData={body,legL:av.legL,legR:av.legR,aL:av.aL,whiteLamp,yellowLamp,whiteBeam,yellowBeam,targetPos:new THREE.Vector3(),yaw:0,pitch:0,yellowOn:false,name};remoteGroup.add(g);remotePlayers.set(id,g);return g;
+ g.userData={body,legL:av.legL,legR:av.legR,aL:av.aL,aR:av.aR,whiteLamp,yellowLamp,whiteBeam,yellowBeam,targetPos:new THREE.Vector3(),yaw:0,pitch:0,yellowOn:false,name};remoteGroup.add(g);remotePlayers.set(id,g);return g;
 }
 function broadcastMyPosition(){if(!online||!roomChannel)return;roomChannel.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}})}
 function updateRemote(payload){
@@ -428,7 +459,7 @@ async function joinOrCreate(mode){const nick=document.getElementById('nicknameIn
  const {data:roomData}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();applySharedState(roomData);await syncPlayerList();subscribeRoom();refreshOnlineInfo();document.getElementById('onlineError').textContent='';if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
  }catch(err){document.getElementById('onlineError').textContent=err.message||'Gagal terhubung ke permainan.'}}
 async function syncPlayerList(){if(!online)return;const {data,error}=await supabase.from('maze_players').select('*').eq('room_code',roomCode);if(error||!data)return;for(const p of data)if(p.id!==playerId)updateRemote(p)}
-function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(acceptState(payload?.from)&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'){unreadMessages++;document.getElementById('chatBtn').classList.add('unread')}}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver();if(payload?.won)showSharedWin()}).on('broadcast',{event:'beam'},({payload})=>onBeam(payload)).on('broadcast',{event:'health'},({payload})=>onHealth(payload)).on('broadcast',{event:'brain'},({payload})=>onBrain(payload)).subscribe();roomChannel.track({id:playerId,nickname});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
+function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(acceptState(payload?.from)&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'){unreadMessages++;document.getElementById('chatBtn').classList.add('unread')}}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver();if(payload?.won)showSharedWin()}).on('broadcast',{event:'beam'},({payload})=>onBeam(payload)).on('broadcast',{event:'health'},({payload})=>onHealth(payload)).on('broadcast',{event:'brain'},({payload})=>onBrain(payload)).on('broadcast',{event:'tech'},({payload})=>onTech(payload)).on('broadcast',{event:'live'},({payload})=>onLive(payload)).subscribe();roomChannel.track({id:playerId,nickname});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
 async function leaveOnline(show=true){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'player-left',payload:{id:playerId}});if(roomPoll){clearInterval(roomPoll);roomPoll=null;}if(roomChannel){await supabase.removeChannel(roomChannel);roomChannel=null}if(online&&roomCode)await supabase.from('maze_players').delete().eq('id',playerId);online=false;isHost=false;roomCode='';remoteGroup.clear();remotePlayers.clear();document.getElementById('onlineInfo').style.display='none';document.getElementById('hostStart').style.display='none';document.getElementById('chatBtn').style.display='none';document.getElementById('chatPanel').style.display='none';clearBarrier();if(show)showMessage('Keluar dari permainan online.')}
 async function startOnlineGame(){if(!online||!isHost||!onlineRoom)return;startMazeBgmFromUserAction();const {count}=await supabase.from('maze_players').select('*',{count:'exact',head:true}).eq('room_code',roomCode).gt('last_seen',new Date(Date.now()-60000).toISOString());if((count||0)<2){showMessage('Tunggu minimal satu pemain bergabung.');return}await writeRoom({status:'playing'});onlineRoom.status='playing';showOnlineWelcome();roomChannel?.send({type:'broadcast',event:'state',payload:{room:{...onlineRoom,status:'playing'}}});clearBarrier();document.getElementById('hostStart').style.display='none';refreshOnlineInfo();}
 document.getElementById('offlineMode').onclick=()=>{startMazeBgmFromUserAction();document.getElementById('onlinePanel').style.display='none';startRandomGame()};document.getElementById('createOnline').onclick=()=>joinOrCreate('create');document.getElementById('joinOnline').onclick=()=>joinOrCreate('join');document.getElementById('backOnline').onclick=()=>{document.getElementById('onlinePanel').style.display='none';const startScreen=document.getElementById('start');startScreen.style.display='flex';startScreen.style.background='';startScreen.querySelector('.intro').style.visibility='visible'};document.getElementById('hostStart').onclick=startOnlineGame;
@@ -588,12 +619,12 @@ const armDown=merge([[ball(.08),0x315f86],limb([0,0,0],[0,-.3,.02],.07,.055,0x31
 const armTorch=merge([[ball(.08),0x315f86],limb([0,0,0],[.02,-.27,-.03],.07,.055,0x315f86),limb([.02,-.27,-.03],[-.02,-.27,-.33],.052,.038,0x315f86),[ball(.048),SKINT,[-.02,-.27,-.37]],[cyl(.035,.03,.2,10),IRON,[-.02,-.26,-.42],[-1.57,0,0]],[cyl(.052,.038,.06,10),0xaab2bd,[-.02,-.26,-.54],[-1.57,0,0]]]);
 function makeAvatar(){
  const g=new THREE.Group(),legL=mk(legGeo,skinMat,-.11,.92,0),legR=mk(legGeo,skinMat,.11,.92,0),aL=mk(armDown,skinMat,-.29,1.44,0),aR=mk(armTorch,skinMat,.29,1.44,0),torso=mk(torsoGeo,new THREE.MeshLambertMaterial({color:0x8a8a8a,vertexColors:true,emissive:0x080808}));
- g.add(torso,legL,legR,aL,aR);return {g,torso,legL,legR,aL};
+ g.add(torso,legL,legR,aL,aR);return {g,torso,legL,legR,aL,aR};
 }
 function animateAvatar(g,dt){
  const u=g.userData,moved=Math.hypot(g.position.x-(u.px??g.position.x),g.position.z-(u.pz??g.position.z));u.px=g.position.x;u.pz=g.position.z;
  const walking=moved>dt*.6;u.step=(u.step||0)+(walking?dt*9:0);const a=walking?Math.sin(u.step)*.55:0;
- u.legL.rotation.x=a;u.legR.rotation.x=-a;u.aL.rotation.x=-a*.7;
+ u.legL.rotation.x=a;u.legR.rotation.x=-a;u.aL.rotation.x=-a*.7;u.aR.rotation.x=u.gear&&hasLight(u.gear)?0:a*.7;
 }
 // --- tangan & senter sudut pandang pemain ---
 const handGeo=merge([
@@ -607,7 +638,7 @@ viewHand.onBeforeRender=r=>r.clearDepth();
 const lens=mk(new THREE.CircleGeometry(.038,12),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true}),0,.02,-.241);
 viewHand.add(lens);viewHand.renderOrder=20;lens.renderOrder=21;viewHand.position.set(.2,-.14,-.36);viewHand.rotation.y=.12;camera.add(viewHand);scene.add(camera);
 function animateHand(t,moving){
- viewHand.visible=started&&!won;viewHand.position.y=-.14+(moving?Math.sin(t*.011)*.008:Math.sin(t*.002)*.002);
+ viewHand.visible=started&&!won&&hasLight(tech.gear);viewHand.position.y=-.14+(moving?Math.sin(t*.011)*.008:Math.sin(t*.002)*.002);
  const y=yellowFlashlight.visible,on=y||flashlight.visible;lens.material.color.setHex(on?(y?0xffd84a:0xffffff):0x39424d);
 }
 
@@ -793,6 +824,7 @@ function rebuild(){
  }
  // Keep the spawn and exit cells open even if a room layout touched their vicinity.
  grid[1][1]=0;grid[N-2][N-2]=0;
+ for(let z=1;z<=3;z++)for(let x=1;x<=3;x++)grid[z][x]=0; // ruang spawn
  // Rebuild all wall meshes after creating the rooms and their connected entrances.
  wallGroup.clear();
  grid[N-2][N-1]=0; // celah pintu keluar di dinding terluar
@@ -807,7 +839,7 @@ function rebuild(){
  doors.push({x:ex,z:ez,color:'keluar',mesh:exitMesh,unlocked:false,exit:true});
  // Exactly one external drawer for each colored key; one drawer inside each room.
  const inRoom=(x,z)=>rooms.some(r=>Math.abs(x-r.cx)<=3&&Math.abs(z-r.cz)<=3);
- let openCells=[];for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++)if(grid[z][x]===0&&!inRoom(x,z)&&!(x===1&&z===1)&&!(x===ex&&z===ez)&&!doors.some(d=>d.x===x&&d.z===z))openCells.push([x,z]);
+ let openCells=[];for(let z=2;z<N-2;z++)for(let x=2;x<N-2;x++)if(grid[z][x]===0&&!inRoom(x,z)&&!(x<=3&&z<=3)&&!(x===ex&&z===ez)&&!doors.some(d=>d.x===x&&d.z===z))openCells.push([x,z]);
  openCells.sort(()=>rand()-.5);
  // Loot chest sits beside the blue spawn marker and can be looted repeatedly.
  const chestCell=[1,2];
@@ -874,7 +906,7 @@ function rebuild(){
 }
 function isDoorCell(x,z){return doors.find(d=>d.x===x&&d.z===z&&!d.unlocked)}
 function solidAt(wx,wz){let gx=Math.round(wx/CELL+(N-1)/2),gz=Math.round(wz/CELL+(N-1)/2);return gx<0||gz<0||gx>=N||gz>=N||grid[gz][gx]===1||!!isDoorCell(gx,gz)}
-function canMove(x,z){const r=.43;const samples=[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[r*.707,-r*.707],[-r*.707,r*.707],[-r*.707,-r*.707]];return samples.every(([ox,oz])=>!solidAt(x+ox,z+oz))}
+function canMove(x,z){const r=.43;const samples=[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[r*.707,-r*.707],[-r*.707,r*.707],[-r*.707,-r*.707]];return !furnitureHit(x,z)&&samples.every(([ox,oz])=>!solidAt(x+ox,z+oz))}
 function updateBattery(){
  document.getElementById('whiteStatus').textContent=whiteReload>0?'SENTER PUTIH: RELOAD '+whiteReload.toFixed(1)+'s':'SENTER PUTIH: '+Math.ceil(whiteCharge)+'%';
   document.getElementById('yellowStatus').textContent='SENTER KUNING: '+Math.ceil(yellowCharge)+'%';
@@ -888,6 +920,7 @@ function drawerDistance(d){let p=cellPos(d.x,d.z);return Math.hypot(camera.posit
 function showMessage(t){let el=document.getElementById('message');el.textContent=t;el.style.display='block';clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.display='none',2600)}
 function interact(){
  if(!nearest)return;
+ if(['item','pc','router'].includes(nearest.kind))return techInteract(nearest);
  if(nearest.kind==='drawer'){
   const d=nearest.data;
   if(!d.opened){d.opened=true;d.wasOpened=true;d.front.position.z-=.55;openedDrawer=d;
@@ -1587,11 +1620,12 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   for(const d of doors){if(d.unlocked)continue;const p=cellPos(d.x,d.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'door',data:d,dist});if(dist<best){best=dist;nearest={kind:'door',data:d}}}
   if(lootChest){const p=cellPos(lootChest.x,lootChest.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'chest',data:lootChest,dist});if(dist<best){best=dist;nearest={kind:'chest',data:lootChest}}}
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
+  for(const o of techNearby()){nearby.push(o);if(o.dist<best){best=o.dist;nearest=o}}
   updateDangerSignal(now);updateMonsterCompass(now);if(now-alertTick>400){alertTick=now;updateMonsterRespawnAlerts();}
   const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');
-  const labels={drawer:o=>o.opened?'📥 TUTUP LACI':'🗄️ BUKA LACI',door:()=> '🔓 BUKA PINTU',lamp:()=> '💡 NYALAKAN LAMPU',chest:()=> '🎁 LOOTING'};
+  const labels={drawer:o=>o.opened?'📥 TUTUP LACI':'🗄️ BUKA LACI',door:()=> '🔓 BUKA PINTU',lamp:()=> '💡 NYALAKAN LAMPU',chest:()=> '🎁 LOOTING',item:o=>'🖐️ AMBIL '+o.name,pc:o=>o.opened?'🖥️ BUKA KOMPUTER':'🖥️ NYALAKAN KOMPUTER',router:()=> '📶 NYALAKAN ROUTER'};
   if(actions.dataset.signature!==actionSignature){actions.replaceChildren();actions.dataset.signature=actionSignature;nearby.sort((a,b)=>a.dist-b.dist).forEach(o=>{const b=document.createElement('button');b.textContent=labels[o.kind](o.data);b.style.pointerEvents='auto';b.onclick=e=>{e.preventDefault();e.stopPropagation();nearest=o;interact()};actions.appendChild(b)})}
   let ib=document.getElementById('interactBtn');ib.style.display='none';
   let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){escapeCine(exit,()=>{if(online){writeRoom({status:'finished'}).then(()=>roomChannel?.send({type:'broadcast',event:'state',payload:{won:true}}));showSharedWin()}else{document.getElementById('finishText').textContent='🏆 MAP '+mapNo+' / 100 selesai. Tekan tombol untuk memilih map acak baru.';document.getElementById('finish').style.display='flex';}});}
@@ -1600,7 +1634,7 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isBrain()&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
  if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);fitBeams();frames++;animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
- if(!cctvFrame(now))renderer.render(scene,camera);
+ const covered=techFrame(now);if(!cctvFrame(now)&&!covered)renderer.render(scene,camera);
 }
 // ===== TAMBAHAN: cutscene, efek, pintu, monster, peta =====
 let cine=null;
@@ -1765,9 +1799,9 @@ function fitBeams(){ // kerucut berhenti di dinding
 // ===== HP =====
 {
  const panel=$('walkiePanel'),doorList=$('doorDistanceList'),spawnList=$('monsterRespawnList');
- const apps=[['sinyal','📡','Sinyal','#12633a'],['jumlah','👹','Pengejar','#8c1d18'],['pintu','🚪','Pintu keluar','#0d6b63'],['laci','🗝️','Laci kunci','#8a6410'],['spawn','⏳','Spawn','#4b2a86'],['cctv','📹','CCTV','#3b4653']];
+ const apps=[['sinyal','📡','Sinyal','#12633a'],['jumlah','👹','Pengejar','#8c1d18'],['pintu','🚪','Pintu keluar','#0d6b63'],['laci','🗝️','Laci kunci','#8a6410'],['spawn','⏳','Spawn','#4b2a86'],['cctv','📹','CCTV','#3b4653'],['live','🔴','Livestream','#9b1030']];
  panel.innerHTML=`<div class="hp"><div class="hp-top"><span id="hpJam"></span><i></i><span>▮▮▮ 🔋</span></div>
- <div class="hp-home"><div class="hp-logo">AEC</div><div class="hp-grid">${apps.map(([k,i,n,c])=>`<button data-app="${k}"><u style="background:${c}">${i}<em id="badge-${k}"></em></u>${n}</button>`).join('')}</div></div>
+ <div class="hp-home"><div class="hp-logo">AEC</div><div class="hp-grid">${apps.map(([k,i,n,c])=>`<button data-app="${k}"><u style="background:${c}">${i}<em id="badge-${k}"></em></u><span>${n}</span></button>`).join('')}</div></div>
  ${apps.map(([k,i,n])=>`<section data-page="${k}"><button class="hp-back">‹ Kembali</button><h4>${i} ${n}</h4><div class="isi"></div></section>`).join('')}</div>`;
  const page=k=>panel.querySelector(`[data-page="${k}"] .isi`);
  page('sinyal').innerHTML='<div id="dangerSignal"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div id="signalValue" class="signal-caption">NONE</div><p id="hpSignalText">Belum ada sinyal.</p>';
@@ -1778,7 +1812,7 @@ function fitBeams(){ // kerucut berhenti di dinding
  page('cctv').innerHTML='<p>Ketuk gambar untuk memperbesar.</p><div id="hpCctv"></div>';
  page('cctv').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b)openCctv(+b.dataset.cam)});
  const show=k=>{panel.querySelector('.hp-home').style.display=k?'none':'flex';panel.querySelectorAll('section').forEach(s=>s.style.display=s.dataset.page===k?'block':'none')};
- panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app){show(b.dataset.app);panel.classList.toggle('lebar',b.dataset.app==='cctv')}else if(b.classList.contains('hp-back')){show();panel.classList.remove('lebar')}});
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app){show(b.dataset.app);panel.classList.toggle('lebar',b.dataset.app==='cctv'||b.dataset.app==='live')}else if(b.classList.contains('hp-back')){show();panel.classList.remove('lebar')}});
  const btn=$('walkieBtn');btn.title='HP';btn.setAttribute('aria-label','HP');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
  const dist=(x,z)=>{const p=cellPos(x,z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z).toFixed(1)+' m'};
  const set=(id,v)=>{const el=$(id);if(el.innerHTML!==v)el.innerHTML=v};
@@ -1846,8 +1880,8 @@ function drawFeed(cv,post){
  if(track)cctvCam.lookAt(mp.x,1.2,mp.z);else{cctvCam.lookAt(post.look);cctvCam.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.sin(performance.now()/1800+post.i)*.3)}
  const amb=ambient.intensity,fog=scene.fog.density,vis=propGroup.children.map(o=>o.visible);
  for(const o of propGroup.children){const q=o.userData.center||o.position;o.visible=Math.hypot(q.x-post.pos.x,q.z-post.pos.z)<20}
- post.unit.visible=false;ambient.intensity=3.2;scene.fog.density=.05;
- renderer.render(scene,cctvCam);
+ post.unit.visible=false;ambient.intensity=3.2;scene.fog.density=.05;const hand=viewHand.visible;viewHand.visible=false;
+ renderer.render(scene,cctvCam);viewHand.visible=hand;
  ambient.intensity=amb;scene.fog.density=fog;propGroup.children.forEach((o,i)=>o.visible=vis[i]);post.unit.visible=true;
  const s=renderer.domElement,k=Math.max(W/s.width,H/s.height);
  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k);
@@ -1989,6 +2023,309 @@ drawMap=function(){
  g.fillStyle='#000b';g.fillRect(0,W-40,W,40);g.fillStyle='#f1dfb4';g.font='700 22px system-ui';g.textAlign='center';g.textBaseline='middle';
  g.fillText(`▲ kamu   E keluar   ■ pintu   ● lampu   ·  ketuk: ${mapFull?'perbesar':'seluruh peta'}`,W/2,W-20,W-20);
 };
+
+// ===== STASIUN SPAWN: perlengkapan, komputer 3 layar, router, livestream =====
+const GEAR=[['putih','SENTER PUTIH'],['kuning','SENTER KUNING'],['kompas','GHOSTMETER'],['peta','PETA'],['ransel','RANSEL'],['hp','HP'],['ht','RADIO PESAN'],['kamera','KAMERA LIVE']];
+const tech={router:false,pc:false,ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],thought:false,hinted:false};
+let furniture=[],gearItems=[],pcScreens=[],routerLed=null,selfAv=null,pcOpen=false,pcBig=null;
+const feeds=new Map(),lastSeenPos=new Map();
+const hasLight=set=>set.has('putih')||set.has('kuning');
+const itemMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x1c1c1c});
+const PI2=Math.PI/2;
+const itemGeo={
+ putih:merge([[cyl(.038,.038,.24,10),0xb9c2cf,[0,.045,0],[PI2,0,0]],[cyl(.06,.04,.08,10),0xdfe6ee,[0,.06,-.15],[-PI2,0,0]],[cyl(.048,.048,.012,10),0xffffff,[0,.06,-.195],[PI2,0,0]],[box(.02,.02,.05),0xc0392b,[0,.09,0]]]),
+ kuning:merge([[cyl(.042,.042,.24,10),0xe0a800,[0,.048,0],[PI2,0,0]],[cyl(.064,.043,.08,10),0x4a3a10,[0,.065,-.15],[-PI2,0,0]],[cyl(.05,.05,.012,10),0xffe45c,[0,.065,-.195],[PI2,0,0]],[box(.02,.02,.05),0x222222,[0,.095,0]]]),
+ kompas:merge([[cyl(.13,.13,.05,18),0xb08a3a,[0,.025,0]],[cyl(.105,.105,.012,18),0xf2e6c2,[0,.056,0]],[box(.015,.008,.09),0xc0271b,[0,.066,-.035]],[box(.015,.008,.07),0x444444,[0,.066,.035]],[new THREE.TorusGeometry(.035,.01,5,12),0xd9b25a,[0,.03,-.16],[PI2,0,0]]]),
+ peta:merge([[box(.3,.012,.24),0xd9c593,[0,.008,0]],[box(.2,.004,.012),0x7a5a37,[-.02,.017,-.05]],[box(.012,.004,.13),0x7a5a37,[.06,.017,0]],[box(.035,.004,.035),0xc0271b,[-.07,.017,.05]],[cyl(.028,.028,.3,8),0xc9b27c,[0,.035,.15],[0,0,PI2]]]),
+ ransel:merge([[box(.3,.34,.17),0x4b5234,[0,.17,0]],[box(.22,.16,.07),0x3a4028,[0,.12,.115]],[box(.3,.06,.19),0x626b45,[0,.33,0]],[box(.035,.3,.02),0x17120f,[-.08,.18,.155]],[box(.035,.3,.02),0x17120f,[.08,.18,.155]],[new THREE.TorusGeometry(.055,.012,5,10,Math.PI),0x17120f,[0,.36,0]]]),
+ hp:merge([[box(.15,.022,.28),0x141518,[0,.012,0]],[box(.128,.006,.24),0x8c1d18,[0,.026,0]],[box(.05,.004,.05),0xffe9c4,[0,.03,-.03]]]),
+ ht:merge([[box(.11,.26,.065),0x22262d,[0,.13,0]],[box(.075,.06,.012),0x8dffb0,[0,.18,.036]],[box(.075,.07,.012),0x0b0d10,[0,.085,.036]],[cyl(.012,.014,.17,6),0x111111,[-.03,.34,0]],[cyl(.018,.018,.035,8),0xc0392b,[.03,.275,0]]]),
+ kamera:merge([[box(.26,.16,.13),0x2b2f36,[0,.08,0]],[box(.09,.05,.09),0x3d434c,[-.04,.185,0]],[cyl(.055,.062,.09,12),0x111317,[.02,.08,.1],[PI2,0,0]],[cyl(.036,.036,.01,12),0x1b4f8a,[.02,.08,.15],[PI2,0,0]],[ball(.014,6,6),0xff2a1a,[.095,.135,.07]]])
+};
+function canvasTex(w,h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return {cv,g:cv.getContext('2d'),t}}
+function paintLabel(it){
+ const {g,t}=it.label,taken=tech.gear.has(it.key);
+ g.clearRect(0,0,256,96);g.fillStyle='#07101be6';g.fillRect(0,4,256,88);g.strokeStyle=taken?'#4cdd83':'#e2b95c';g.lineWidth=5;g.strokeRect(3,7,250,82);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='800 27px system-ui';g.fillText(it.name,128,33,238);
+ g.fillStyle=taken?'#7dffa8':'#ffd36a';g.font='800 24px system-ui';g.fillText(taken?'sudah diambil':'belum diambil',128,68,238);t.needsUpdate=true;
+}
+function furnitureHit(x,z){return furniture.some(f=>x>f.x0-.3&&x<f.x1+.3&&z>f.z0-.3&&z<f.z1+.3)}
+function inSpawnRoom(x,z){const s=cellPos(1,1),h=CELL/2;return x>s.x-h&&x<s.x+CELL*2+h&&z>s.z-h&&z<s.z+CELL*2+h}
+const legs=(w,d,h,c)=>[-1,1].flatMap(a=>[-1,1].map(b=>[box(.08,h,.08),c,[a*(w/2-.08),h/2,b*(d/2-.08)]]));
+
+function buildStation(){
+ const s=cellPos(1,1),h=CELL/2;furniture=[];gearItems=[];pcScreens=[];
+ // --- meja perlengkapan di dinding utara ---
+ const tw=5,td=.72,tx=s.x+4.2,tz=s.z-h+td/2+.04;
+ propGroup.add(mk(merge([[box(tw,.07,td),0xc89a6e,[0,.82,0]],[box(tw-.2,.12,td-.14),0x8a6448,[0,.73,0]],...legs(tw,td,.8,0x8a6448),[box(tw-.3,.012,td-.12),0x6e1f1f,[0,.861,0]]]),woodMat,tx,0,tz));
+ furniture.push({x0:tx-tw/2,x1:tx+tw/2,z0:tz-td/2,z1:tz+td/2});
+ GEAR.forEach(([key,name],i)=>{
+  const x=tx-tw/2+.34+i*((tw-.68)/7),mesh=mk(itemGeo[key],itemMat,x,.87,tz+.06);mesh.scale.setScalar(1.15);propGroup.add(mesh);
+  const label=canvasTex(256,96),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:label.t,transparent:true}));
+  sp.position.set(x,i%2?1.55:1.32,tz);sp.scale.set(.58,.218,1);propGroup.add(sp);
+  const it={key,name,label,mesh,x:'gear'+i,z:0,px:x,pz:tz};gearItems.push(it);paintLabel(it);
+ });
+ // --- meja komputer 3 layar di dinding barat ---
+ const dw=2.6,dd=.86,dx=s.x-h+dd/2+.03,dz=s.z+CELL*2;
+ const desk=new THREE.Group();desk.position.set(dx,0,dz);desk.rotation.y=PI2;desk.userData.center=desk.position;propGroup.add(desk); // sumbu +z lokal menghadap ruangan
+ desk.add(mk(merge([[box(dw,.06,dd),0x3b4049,[0,.78,0]],...legs(dw,dd,.76,0x22262d),[box(dw-.2,.3,.03),0x22262d,[0,.55,-dd/2+.05]],
+  // CPU berkaca + RGB
+  [box(.24,.46,.5),0x16181d,[1,.25,-.1]],[box(.012,.34,.34),0x1f9fd0,[.875,.25,-.1]],[cyl(.07,.07,.012,12),0xc43cff,[1,.35,.156],[PI2,0,0]],[cyl(.07,.07,.012,12),0x22e0a0,[1,.15,.156],[PI2,0,0]],
+  // keyboard, mouse, speaker, headset, gelas
+  [box(.62,.025,.2),0x15161a,[-.03,.825,.22]],...[0,1,2].map(i=>[box(.56,.008,.035),0x6fc8ff,[-.03,.84,.16+i*.058]]),
+  [box(.07,.03,.11),0x15161a,[.44,.828,.23]],[box(.4,.004,.26),0x0b0c10,[.44,.812,.23]],
+  [box(.11,.22,.11),0x101115,[-1.17,.92,.02]],[cyl(.035,.035,.012,10),0x565d68,[-1.17,.94,.082],[PI2,0,0]],
+  [new THREE.TorusGeometry(.1,.018,6,14,Math.PI),0x202228,[-.82,.88,.2]],[ball(.045,8,6),0xb02330,[-.92,.855,.2]],[ball(.045,8,6),0xb02330,[-.72,.855,.2]],
+  [cyl(.045,.038,.11,10),0xd9d3c4,[.8,.865,.24]]]),metalMat));
+ [[0,-.2,0,.98,.56,384,216],[-.86,-.1,.42,.7,.42,256,144],[.82,-.1,-.42,.62,.42,256,144]].forEach(([x,z,ry,w,hh,cw,ch])=>{
+  const m=new THREE.Group();m.position.set(x,1.3,z);m.rotation.y=ry;desk.add(m);
+  m.add(mk(merge([[box(w+.05,hh+.05,.04),0x0c0d10,[0,0,-.025]],[box(.06,.26,.04),0x2a2e35,[0,-hh/2-.1,-.05]],[box(.3,.025,.18),0x2a2e35,[0,-.475,-.03]]]),metalMat));
+  const scr=canvasTex(cw,ch);m.add(mk(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({map:scr.t,fog:false})));pcScreens.push(scr);
+ });
+ furniture.push({x0:dx-dd/2,x1:dx+dd/2,z0:dz-dw/2,z1:dz+dw/2});
+ // --- router di dinding barat ---
+ const router=new THREE.Group();router.position.set(s.x-h+.06,2.05,s.z+CELL);router.rotation.y=PI2;router.userData.center=router.position;propGroup.add(router);
+ router.add(mk(merge([[box(.56,.2,.09),0xe6e9ee],[box(.52,.02,.1),0x9aa3ae,[0,-.11,0]],...[-.22,0,.22].map(x=>[cyl(.014,.018,.34,6),0x1b1d22,[x,.26,0]])]),metalMat));
+ routerLed=new THREE.MeshBasicMaterial({color:0xff2a1a,fog:false});
+ for(let i=0;i<4;i++)router.add(mk(ball(.016,6,6),routerLed,-.14+i*.09,0,.052));
+ const rl=canvasTex(256,64);rl.g.fillStyle='#07101b';rl.g.fillRect(0,0,256,64);rl.g.fillStyle='#8cc8ff';rl.g.font='800 34px system-ui';rl.g.textAlign='center';rl.g.textBaseline='middle';rl.g.fillText('📶 ROUTER',128,34);rl.t.needsUpdate=true;
+ router.add(mk(new THREE.PlaneGeometry(.5,.125),new THREE.MeshBasicMaterial({map:rl.t}),0,-.24,.01));
+ // lampu tengah ruang spawn
+ const c=cellPos(2,2),{g,bulb}=makeLamp(c,true);propGroup.add(g);
+ wallLamps.push({x:2,z:2,bulb,light:{intensity:13,position:new THREE.Vector3(c.x,2.55,c.z)},powered:true});
+ paintScreens();
+}
+// area ruang spawn selalu aman
+const baseSafe=playerInSafeLightAt;playerInSafeLightAt=(x,z)=>inSpawnRoom(x,z)||baseSafe(x,z);
+
+// ===== daftar pemain & status live =====
+function slots(){
+ const list=[{id:playerId,self:true,name:nickname||'Pemain',gear:tech.gear,liveEp:tech.liveEp,x:camera.position.x,z:camera.position.z,yaw,pitch,white:flashOn&&whiteCharge>0,yellow:yellowOn&&yellowCharge>0}];
+ if(online)for(const [id,g] of remotePlayers){const u=g.userData;list.push({id,g,name:u.nickname||u.name||'Pemain',gear:u.gear||new Set(),liveEp:u.liveEp??-1,x:g.position.x,z:g.position.z,yaw:g.rotation.y,pitch:u.pitch,white:u.whiteBeam.visible,yellow:u.yellowBeam.visible})}
+ for(const p of list)p.live=tech.router&&tech.pc&&p.gear.has('kamera')&&p.liveEp===tech.ep;
+ return list.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+}
+const anyLive=()=>slots().some(p=>p.live);
+const stopped=()=>tech.ep>0&&!anyLive();
+
+// ===== sinkronisasi antar pemain =====
+function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,r:tech.router,p:tech.pc,e:tech.ep,l:tech.liveEp,g:[...tech.gear]}})}
+function setArm(av,set){av.aR.geometry=hasLight(set)?armTorch:armDown;av.cam.visible=set.has('kamera')}
+function onTech(p){
+ if(!p?.id||p.id===playerId)return;
+ const before=[tech.router,tech.pc,tech.ep].join();
+ tech.router=tech.router||!!p.r;tech.pc=tech.pc||!!p.p;
+ const e=Number(p.e)||0;if(e>tech.ep){tech.ep=e;tech.viewers=0;addLive('SISTEM','Livestream dihentikan.',true)}
+ const g=remotePlayers.get(p.id);
+ if(g){g.userData.liveEp=Number(p.l);g.userData.gear=new Set(Array.isArray(p.g)?p.g:[]);setArm(g.userData,g.userData.gear)}
+ if(before!==[tech.router,tech.pc,tech.ep].join())refreshTech();
+}
+function refreshTech(){if(routerLed)routerLed.color.setHex(tech.router?0x32ff7a:0xff2a1a);paintScreens();renderPc();renderHpLive()}
+function addAvatarExtras(av,parent){const cam=mk(itemGeo.kamera,itemMat,0,1.27,-.2);cam.rotation.y=Math.PI;cam.scale.setScalar(.8);cam.visible=false;parent.add(cam);av.cam=cam;av.aR.geometry=armDown}
+const stationRemote=createRemote;createRemote=function(id,name){const g=stationRemote(id,name);addAvatarExtras(g.userData,g);return g};
+
+// ===== live chat & penonton =====
+function addLive(u,t,sys){tech.log.push({u:String(u).slice(0,18),t:String(t).slice(0,120),sys:!!sys});if(tech.log.length>30)tech.log.shift();paintScreens();renderPc();renderHpLive()}
+function sendLive(text){
+ const t=text.trim();if(!t)return false;
+ if(!anyLive()){showMessage('Belum ada Livestream yang aktif.');return false}
+ addLive(nickname||'Pemain',t);if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload:{u:nickname||'Pemain',t}});return true;
+}
+function onLive(p){if(!p)return;if(Number.isFinite(p.v))tech.viewers=p.v;if(p.t)addLive(p.u,p.t);else{paintScreens();renderPc();renderHpLive()}}
+const FANS=['budi_07','sari.ayu','RizkyGamer','nadia22','om_bayu','tiaraa','Fajar_X','dewi.k','anggaaa','mimin_horor','putra99','lala_cute'];
+const CHAT_CALM=['halo semuanya 👋','gelap banget tempatnya','coba cek lacinya','itu suara apa ya?','jangan lupa ambil kunci','semangat kak!','aku ikut deg-degan','dindingnya serem','nyalain lampunya dong','AEC itu apa sih?'];
+const CHAT_MONSTER=['LARIII!!! 😱','DI BELAKANGMU!','pakai senter kuning!!','ke tempat terang cepet','ASTAGA APA ITU','merinding parah 😭','jangan noleh!','aku tutup mata dulu','KABURRR'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function simulate(){
+ const list=slots(),live=list.filter(p=>p.live),now=performance.now();
+ let active=0;
+ for(const p of list){const o=lastSeenPos.get(p.id)||{x:p.x,z:p.z,at:-1e9};if(Math.hypot(p.x-o.x,p.z-o.z)>.3){o.x=p.x;o.z=p.z;o.at=now}lastSeenPos.set(p.id,o);if(now-o.at<7000)active++}
+ if(!live.length){tech.viewers=0;return}
+ if(!isBrain())return;
+ const scary=monsters.some(m=>!m.eliminated&&m.group.visible&&m.aggroTargetId);
+ const target=8*live.length+22*active+(scary?170+30*live.length:0);
+ tech.viewers=Math.max(1,Math.round(tech.viewers+(target-tech.viewers)*.3+(Math.random()*7-3)));
+ const msgs=scary?2:Math.random()<.15+active*.12?1:0;
+ const send=payload=>{onLive(payload);if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload})};
+ for(let i=0;i<msgs;i++)send({v:tech.viewers,u:pick(FANS),t:pick(scary?CHAT_MONSTER:CHAT_CALM)});
+ if(!msgs)send({v:tech.viewers});
+}
+
+// ===== gambar kamera (dirender ulang di tiap HP, bukan kirim video, jadi hemat kuota) =====
+const feedCam=new THREE.PerspectiveCamera(75,16/9,.08,26);
+function renderFeed(p,w,h){
+ let cv=feeds.get(p.id);if(!cv){cv=document.createElement('canvas');feeds.set(p.id,cv)}
+ if(cv.width!==w){cv.width=w;cv.height=h}
+ const eye=new THREE.Vector3(p.x,1.65,p.z),dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(p.pitch||0,p.yaw||0,0,'YXZ'));
+ feedCam.position.copy(eye);feedCam.rotation.set(p.pitch||0,p.yaw||0,0,'YXZ');
+ const keep={tp:torch.position.clone(),tt:torch.target.position.clone(),c:torch.color.getHex(),i:torch.intensity,a:torch.angle,d:torch.distance,amb:ambient.intensity,hand:viewHand.visible,vis:propGroup.children.map(o=>o.visible),lamp:lampPool.map(l=>[l.position.clone(),l.intensity])};
+ const on=p.white||p.yellow;torch.position.set(p.x,1.53,p.z);torch.target.position.copy(eye).addScaledVector(dir,9);
+ torch.color.setHex(p.yellow?0xffd52a:0xffffff);torch.intensity=on?(p.yellow?105:82):0;torch.angle=p.yellow?Math.PI/4:Math.PI/5;torch.distance=p.yellow?23:25;
+ ambient.intensity=1.3;viewHand.visible=false;
+ for(const o of propGroup.children){const q=o.userData.center||o.position;o.visible=Math.hypot(q.x-p.x,q.z-p.z)<22}
+ const lit=wallLamps.filter(l=>l.powered).sort((a,b)=>a.light.position.distanceToSquared(eye)-b.light.position.distanceToSquared(eye));
+ lampPool.forEach((l,i)=>{l.intensity=lit[i]?lit[i].light.intensity:0;if(lit[i])l.position.copy(lit[i].light.position)});
+ if(p.g)p.g.visible=false;
+ if(!p.self){selfAv.g.visible=true;selfAv.g.position.set(camera.position.x,0,camera.position.z);selfAv.g.rotation.y=yaw;setArm(selfAv,tech.gear)}
+ // render kecil di pojok kanvas utama agar ringan
+ const pr=renderer.getPixelRatio(),vw=Math.min(innerWidth,w/pr),vh=Math.min(innerHeight,h/pr);
+ renderer.setViewport(0,0,vw,vh);renderer.setScissor(0,0,vw,vh);renderer.setScissorTest(true);
+ renderer.render(scene,feedCam);
+ const src=renderer.domElement,sw=Math.floor(vw*pr),sh=Math.floor(vh*pr);
+ cv.getContext('2d').drawImage(src,0,src.height-sh,sw,sh,0,0,w,h);
+ renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);
+ if(p.g)p.g.visible=true;selfAv.g.visible=false;
+ torch.position.copy(keep.tp);torch.target.position.copy(keep.tt);torch.color.setHex(keep.c);torch.intensity=keep.i;torch.angle=keep.a;torch.distance=keep.d;ambient.intensity=keep.amb;viewHand.visible=keep.hand;
+ propGroup.children.forEach((o,i)=>o.visible=keep.vis[i]);lampPool.forEach((l,i)=>{l.position.copy(keep.lamp[i][0]);l.intensity=keep.lamp[i][1]});
+}
+function drawSlot(g,p,x,y,w,h){
+ g.fillStyle='#05070a';g.fillRect(x,y,w,h);g.textAlign='center';g.textBaseline='middle';
+ const cv=p.live&&feeds.get(p.id);
+ if(cv)g.drawImage(cv,x,y,w,h);
+ else{g.fillStyle='#c9d3e0';g.font=`800 ${Math.round(h*.13)}px system-ui`;g.fillText(p.live?'MENYAMBUNG…':stopped()?'LIVESTREAM DIHENTIKAN':'NO SIGNAL',x+w/2,y+h*.45,w*.92);
+  g.fillStyle='#7f8da1';g.font=`600 ${Math.round(h*.08)}px system-ui`;if(!p.live)g.fillText(p.gear.has('kamera')?'aktifkan Livestream di HP':'kamera belum diambil',x+w/2,y+h*.64,w*.92)}
+ g.textAlign='left';g.fillStyle='#000a';g.fillRect(x,y+h-h*.14,w,h*.14);g.fillStyle='#fff';g.font=`700 ${Math.round(h*.085)}px system-ui`;g.fillText(`${p.live?'🔴 ':''}${p.name}`,x+w*.03,y+h-h*.07,w*.94);
+ g.strokeStyle='#26313f';g.lineWidth=2;g.strokeRect(x,y,w,h);
+}
+function bigText(scr,title,sub,color){const {cv,g}=scr,W=cv.width,H=cv.height;g.fillStyle='#06101c';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.font=`900 ${Math.round(H*.16)}px system-ui`;g.fillText(title,W/2,H*.44,W*.9);g.fillStyle='#8fa2ba';g.font=`600 ${Math.round(H*.08)}px system-ui`;g.fillText(sub,W/2,H*.64,W*.9)}
+function paintScreens(){
+ if(pcScreens.length<3)return;
+ const [mid,left,right]=pcScreens;
+ if(!tech.pc){for(const s of pcScreens){s.g.fillStyle='#020203';s.g.fillRect(0,0,s.cv.width,s.cv.height)}}
+ else if(!tech.router){bigText(mid,'NO CONNECTION','Nyalakan router di dinding','#ff6a5c');bigText(left,'LIVE CHAT','offline','#5c6b80');bigText(right,'ROUTER','mati','#ff6a5c')}
+ else{
+  const list=slots(),W=mid.cv.width,H=mid.cv.height,cols=list.length>1?2:1,rows=list.length>2?2:1,cw=W/cols,ch=cw*9/16;
+  mid.g.fillStyle='#000';mid.g.fillRect(0,0,W,H);
+  list.forEach((p,i)=>drawSlot(mid.g,p,(i%cols)*cw,(H-rows*ch)/2+Math.floor(i/cols)*ch,cw,ch));
+  const g=left.g;g.fillStyle='#0b0f17';g.fillRect(0,0,256,144);g.textAlign='left';g.textBaseline='middle';g.fillStyle='#ff6a8a';g.font='900 15px system-ui';g.fillText('💬 LIVE CHAT',8,13);
+  g.font='600 12px system-ui';tech.log.slice(-6).forEach((m,i)=>{g.fillStyle='#d6e2f2';g.fillText(`${m.u}: ${m.t}`,8,36+i*19,240)});
+  const n=list.filter(p=>p.live).length;bigText(right,n?`👁 ${tech.viewers}`:stopped()?'DIHENTIKAN':'ONLINE',n?`${n} kamera LIVE`:'belum ada Livestream',n?'#ff5a5a':'#5dffa0');
+ }
+ for(const s of pcScreens)s.t.needsUpdate=true;
+}
+
+// ===== tampilan komputer (diperbesar) =====
+const pcView=document.createElement('div');pcView.id='pcView';
+pcView.innerHTML='<header><b id="pcTitle">📺 LIVESTREAM</b><span id="pcViewers"></span><button id="pcClose">✕ Tutup</button></header><main><div id="pcFeeds"></div><aside><b>💬 LIVE CHAT</b><div class="lc" id="pcChat"></div><form id="pcForm"><input maxlength="100" placeholder="Komentar…"><button>KIRIM</button></form></aside></main><footer><span id="pcHint">Ketuk gambar untuk memperbesar.</span><button id="pcStop">⏹ HENTIKAN LIVESTREAM</button></footer>';
+document.body.appendChild(pcView);
+function bindChat(form){const inp=form.querySelector('input');form.onsubmit=e=>{e.preventDefault();if(sendLive(inp.value))inp.value=''};for(const ev of ['keydown','keyup'])inp.addEventListener(ev,e=>e.stopPropagation())}
+function fillChat(el){const sig=tech.log.length+':'+(tech.log.at(-1)?.t||'');if(el.dataset.sig===sig)return;el.dataset.sig=sig;el.replaceChildren(...tech.log.map(m=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=m.u+': ';if(m.sys)d.className='sys';d.append(b,m.t);return d}));el.scrollTop=el.scrollHeight}
+function fillFeeds(box,list,big){
+ const shown=big&&list.some(p=>p.id===big)?list.filter(p=>p.id===big):list;
+ const sig=shown.map(p=>p.id).join();
+ if(box.dataset.sig!==sig){box.dataset.sig=sig;box.replaceChildren(...shown.map(p=>{const c=document.createElement('canvas');c.width=480;c.height=270;c.dataset.id=p.id;return c}))}
+ box.classList.toggle('one',shown.length===1);
+ [...box.children].forEach((c,i)=>drawSlot(c.getContext('2d'),shown[i],0,0,480,270));
+}
+function renderPc(){
+ if(!pcOpen)return;
+ const list=slots(),live=list.filter(p=>p.live).length;
+ $('pcTitle').textContent=!tech.router?'📡 NO CONNECTION':live?'🔴 LIVE':stopped()?'⏹ LIVESTREAM DIHENTIKAN':'📺 TERHUBUNG';
+ $('pcViewers').textContent=live?`👁 ${tech.viewers} penonton`:'';
+ $('pcStop').disabled=!live;
+ if(tech.router)fillFeeds($('pcFeeds'),list,pcBig);
+ else{$('pcFeeds').dataset.sig='';$('pcFeeds').innerHTML='<div class="noconn">NO CONNECTION<small>Nyalakan router di dinding spawn</small></div>'}
+ fillChat($('pcChat'));
+}
+function openPc(){pcOpen=true;pcBig=null;pcView.style.display='flex';releaseStick();releaseLook();for(const k in keysDown)keysDown[k]=false;document.exitPointerLock?.();for(const id of ['mapPanel','walkiePanel','inventoryPanel','chatPanel','compassPanel'])$(id).style.display='none';renderPc()}
+function closePc(){pcOpen=false;pcView.style.display='none'}
+$('pcClose').onclick=closePc;
+$('pcFeeds').onclick=e=>{const c=e.target.closest('canvas');if(!c)return;pcBig=pcBig?null:c.dataset.id;renderPc()};
+$('pcStop').onclick=()=>{if(!anyLive())return;tech.ep++;tech.viewers=0;addLive('SISTEM','Livestream dihentikan.',true);sendTech();refreshTech()};
+bindChat($('pcForm'));
+
+// ===== aplikasi Livestream di HP =====
+const hlPage=$('walkiePanel').querySelector('[data-page="live"] .isi');
+hlPage.innerHTML='<div id="hlStatus"></div><div id="hlBody"><button id="hlStart"></button><div id="hlViewers"></div><div id="hlFeeds"></div><div class="lc" id="hlChat"></div><form id="hlForm"><input maxlength="100" placeholder="Komentar…"><button>➤</button></form></div>';
+bindChat($('hlForm'));
+$('hlStart').onclick=e=>{e.stopPropagation();
+ if(!tech.gear.has('kamera'))return showMessage('Ambil Kamera Live di meja dulu.');
+ if(!playerInSafeLightAt(camera.position.x,camera.position.z))return showMessage('NO SIGNAL. Pergi ke area aman.');
+ if(!tech.router)return showMessage('Router belum dinyalakan.');
+ if(!tech.pc)return showMessage('Komputer belum dinyalakan.');
+ tech.liveEp=tech.ep;tech.viewers=Math.max(tech.viewers,3);addLive('SISTEM',`${nickname||'Pemain'} mulai Livestream.`,true);
+ if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload:{u:'SISTEM',t:`${nickname||'Pemain'} mulai Livestream.`}});
+ sendTech();refreshTech();
+};
+const hpLiveVisible=()=>$('walkiePanel').style.display==='block'&&hlPage.closest('section').style.display==='block';
+function renderHpLive(){
+ const label=$('walkiePanel').querySelector('[data-app="live"] span'),off=stopped();
+ label.textContent=off?'Livestream dihentikan':'Livestream';
+ if(!hpLiveVisible())return;
+ const safe=playerInSafeLightAt(camera.position.x,camera.position.z),list=slots(),live=list.filter(p=>p.live).length,me=list.find(p=>p.self);
+ const status=!safe?'📵 NO SIGNAL':!tech.router?'📡 NO CONNECTION':!tech.pc?'🖥️ Komputer belum menyala':off?'⏹ Livestream dihentikan':live?'🔴 LIVE':'Belum ada Livestream';
+ $('hlStatus').textContent=status;
+ const show=safe&&tech.router&&tech.pc;$('hlBody').style.display=show?'block':'none';
+ if(!show)return;
+ const b=$('hlStart');b.textContent=me.live?'✔ Kamera-mu sedang LIVE':tech.gear.has('kamera')?'🔴 Mulai Livestream':'Ambil kamera dulu';b.disabled=me.live||!tech.gear.has('kamera');
+ $('hlViewers').textContent=live?`👁 ${tech.viewers} penonton · dihentikan lewat komputer`:'';
+ fillFeeds($('hlFeeds'),list,null);fillChat($('hlChat'));
+}
+
+// ===== ambil barang & interaksi =====
+function takeGear(key){
+ if(tech.gear.has(key))return;
+ tech.gear.add(key);document.body.classList.add('g-'+key);
+ const it=gearItems.find(o=>o.key===key);if(it){paintLabel(it);showMessage(it.name+' diambil.')}
+ const btn={putih:'flashBtn',kuning:'yellowBtn',kompas:'compassBtn',peta:'mapBtn',ransel:'inventoryBtn',hp:'walkieBtn',ht:'chatBtn'}[key];
+ if(btn){const el=$(btn);el.classList.remove('muncul');void el.offsetWidth;el.classList.add('muncul')}
+ if(key==='ht'&&!online)showMessage('Radio diambil. Pesan bisa dipakai saat main online.');
+ if(key==='kamera')showMessage(tech.gear.has('hp')?'Kamera diambil. Aktifkan Livestream dari HP.':'Kamera diambil. Ambil HP untuk mengaktifkan Livestream.');
+ sendTech();paintScreens();
+}
+const flatDist=(x,z)=>Math.hypot(camera.position.x-x,camera.position.z-z);
+const deskPoint=()=>{const s=cellPos(1,1);return {x:s.x-CELL/2+.5,z:s.z+CELL*2}};
+const routerPoint=()=>{const s=cellPos(1,1);return {x:s.x-CELL/2+.1,z:s.z+CELL}};
+function facing(x,y,z){const v=new THREE.Vector3(x-camera.position.x,y-camera.position.y,z-camera.position.z).normalize();return v.dot(new THREE.Vector3(0,0,-1).applyEuler(camera.rotation))}
+function techNearby(){
+ const out=[];let best=null,score=.8;
+ for(const it of gearItems){if(tech.gear.has(it.key))continue;const d=flatDist(it.px,it.pz);if(d>2.2)continue;const f=facing(it.px,.95,it.pz);if(f>score){score=f;best={kind:'item',data:it,dist:d*.5}}}
+ if(best)out.push(best);
+ const pc=deskPoint(),dp=Math.hypot(Math.max(0,camera.position.x-pc.x),Math.max(0,Math.abs(camera.position.z-pc.z)-1));
+ if(dp<1.7)out.push({kind:'pc',data:{x:'pc',z:0,opened:tech.pc},dist:dp+.3});
+ const r=routerPoint(),dr=flatDist(r.x,r.z);
+ if(!tech.router&&dr<2.3)out.push({kind:'router',data:{x:'router',z:0},dist:dr});
+ return out;
+}
+function techInteract(o){
+ if(o.kind==='item'){if(flatDist(o.data.px,o.data.pz)<2.4)takeGear(o.data.key);return}
+ if(o.kind==='router'){const r=routerPoint();if(tech.router||flatDist(r.x,r.z)>2.6)return;tech.router=true;showMessage('Router menyala.');sendTech();refreshTech();return}
+ const pc=deskPoint();if(flatDist(pc.x,pc.z)>3.2)return;
+ if(!tech.pc){tech.pc=true;showMessage(tech.router?'Komputer menyala.':'Komputer menyala… NO CONNECTION.');sendTech();refreshTech();return}
+ openPc();
+}
+const thought=document.createElement('div');thought.id='thought';document.body.appendChild(thought);
+function think(t){thought.textContent=t;thought.classList.add('show');clearTimeout(think.t);think.t=setTimeout(()=>thought.classList.remove('show'),3500)}
+
+let lastHeart=0,lastSim=0,lastFeed=0,lastUi=0,feedTurn=0;
+// dipanggil tiap frame; true = tidak perlu menggambar dunia 3D (komputer menutupi layar)
+function techFrame(now){
+ if(!started)return false;
+ if(pcOpen&&(won||cine))closePc();
+ const busy=cine||welcomeActive||welcomePending||welcomeTransition;
+ if(!busy&&!won){
+  if(!tech.hinted){tech.hinted=true;showMessage('Ambil perlengkapanmu di meja sebelum menjelajah.')}
+  const p=deskPoint();if(!tech.thought&&inSpawnRoom(camera.position.x,camera.position.z)&&flatDist(p.x,p.z)<6.5&&facing(p.x,1.3,p.z)>.86){tech.thought=true;think('komputer?..')}
+ }
+ if(now-lastHeart>1000){lastHeart=now;sendTech()}
+ if(now-lastSim>1500){lastSim=now;simulate()}
+ if(now-lastUi>500){lastUi=now;paintScreens();renderPc();renderHpLive()}
+ // satu gambar kamera diperbarui per giliran agar ringan di HP
+ const p=deskPoint(),hp=hpLiveVisible()&&playerInSafeLightAt(camera.position.x,camera.position.z),near=tech.pc&&flatDist(p.x,p.z)<9;
+ if((pcOpen||hp||near)&&now-lastFeed>(pcOpen?160:hp?300:700)){
+  lastFeed=now;const live=slots().filter(s=>s.live);
+  if(live.length){const s=live[feedTurn++%live.length],big=pcOpen&&(pcBig===s.id||live.length===1);renderFeed(s,big?480:256,big?270:144);paintScreens();renderPc();renderHpLive()}
+ }
+ return pcOpen;
+}
+function resetStation(){
+ Object.assign(tech,{router:false,pc:false,ep:0,liveEp:-1,viewers:0,log:[],thought:false,hinted:false});tech.gear.clear();feeds.clear();lastSeenPos.clear();closePc();
+ for(const [k] of GEAR)document.body.classList.remove('g-'+k);
+ for(const id of ['walkiePanel','compassPanel','mapPanel','inventoryPanel','chatPanel'])$(id).style.display='none';
+ for(const id of ['hlChat','pcChat']){const el=$(id);el.dataset.sig='';el.replaceChildren()}
+}
+selfAv=makeAvatar();addAvatarExtras(selfAv,selfAv.g);selfAv.g.visible=false;scene.add(selfAv.g);
+const stationRebuild=rebuild;rebuild=function(){stationRebuild();resetStation();buildStation()};
 
 rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

@@ -407,12 +407,12 @@ function expireOnlineRoom(){if(expiryHandled||!online||onlineRoom?.status!=='wai
 function showSharedGameOver(){if(endStateHandled)return;endStateHandled=true;won=true;document.getElementById('monsterWarning').style.display='none';const scare=document.getElementById('jumpscare');scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playMazeEventSfx('jumpscare');setTimeout(()=>{scare.classList.remove('show');document.getElementById('finishText').textContent='GAME OVER! Salah satu pemain tertangkap monster.';document.getElementById('finish').style.display='flex'},1450)}
 function showSharedWin(){if(endStateHandled)return;endStateHandled=true;won=true;document.getElementById('finishText').textContent='🏆 Semua pemain berhasil keluar!';document.getElementById('finish').style.display='flex'}
 function applySharedState(row){if(!row)return;const previousStatus=onlineRoom?.status;onlineRoom=row;roomExpiresAt=new Date(row.expires_at).getTime();if(row.status==='playing'&&previousStatus==='waiting')showOnlineWelcome();if(row.status==='playing')clearBarrier();if(row.status==='finished')showSharedWin();if(row.status==='gameover')showSharedGameOver();
- const keys=row.keys||[];for(const k of keys){keysOwned.add(k);sharedKeys.add(k)}doors.forEach(d=>{if((row.unlocked||[]).includes(keyAt(d.x,d.z))){d.unlocked=true;d.mesh.visible=false}});if(Array.isArray(row.drawers_state)){row.drawers_state.forEach((st,i)=>{const d=drawers[i];if(!d||!st)return;d.wasOpened=!!st.opened;d.checked=!!st.checked;d.collected=!!st.collected;d.opened=!!st.opened;if(d.opened){d.front.position.copy(d.frontHome);d.front.position.z-=.55;}else d.front.position.copy(d.frontHome);});}const powered=new Set(row.powered_lamps||[]);wallLamps.forEach((l,i)=>{if(powered.has(i)){l.powered=true;l.light.intensity=16;l.bulb.material.color.setHex(0xffe3a6);l.bulb.material.emissive.setHex(0xffb84d);l.bulb.material.emissiveIntensity=4;}});if(!isHost&&Array.isArray(row.monster_state)){row.monster_state.forEach((m,i)=>{const local=monsters[i];if(!local||!m) return;local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.group.visible=!local.eliminated&&Date.now()>=local.hiddenUntil;local.aggroTargetId=m.aggroTargetId||null;});}for(const cell of (row.explored||[])){explored.add(cell);sharedExplored.add(cell)}updateKeys();drawMap();if(row.status==='waiting')makeBarrier();else clearBarrier();refreshOnlineInfo()}
+ const keys=row.keys||[];for(const k of keys){keysOwned.add(k);sharedKeys.add(k)}doors.forEach(d=>{if((row.unlocked||[]).includes(keyAt(d.x,d.z))){d.unlocked=true;d.mesh.visible=false}});if(Array.isArray(row.drawers_state)){row.drawers_state.forEach((st,i)=>{const d=drawers[i];if(!d||!st)return;d.wasOpened=!!st.opened;d.checked=!!st.checked;d.collected=!!st.collected;d.opened=!!st.opened;if(d.opened){d.front.position.copy(d.frontHome);d.front.position.z-=.55;}else d.front.position.copy(d.frontHome);});}const powered=new Set(row.powered_lamps||[]);wallLamps.forEach((l,i)=>{if(powered.has(i)){l.powered=true;l.light.intensity=16;l.bulb.material.color.setHex(0xffe3a6);l.bulb.material.emissive.setHex(0xffb84d);l.bulb.material.emissiveIntensity=4;}});if(!isBrain()&&performance.now()-lastBrainState>4000&&Array.isArray(row.monster_state)){row.monster_state.forEach((m,i)=>{const local=monsters[i];if(!local||!m) return;local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.group.visible=!local.eliminated&&Date.now()>=local.hiddenUntil;local.aggroTargetId=m.aggroTargetId||null;});}for(const cell of (row.explored||[])){explored.add(cell);sharedExplored.add(cell)}updateKeys();drawMap();if(row.status==='waiting')makeBarrier();else clearBarrier();refreshOnlineInfo()}
 async function writeRoom(patch){if(!online||!roomCode)return;const {error}=await supabase.from('maze_rooms').update({...patch,updated_at:new Date().toISOString()}).eq('code',roomCode);if(error)console.warn('Room sync:',error.message)}
 // Serialize monster snapshots so a delayed older network write cannot overwrite a newer elimination timer.
 let monsterWriteQueue=Promise.resolve();
 function queueMonsterStateWrite(){
- if(!online||!isHost||!roomCode)return;
+ if(!online||!isBrain()||!roomCode)return;
  const snapshot=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));
  monsterWriteQueue=monsterWriteQueue.then(()=>writeRoom({monster_state:snapshot})).catch(err=>console.warn('Monster state sync:',err));
 }
@@ -428,7 +428,7 @@ async function joinOrCreate(mode){const nick=document.getElementById('nicknameIn
  const {data:roomData}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();applySharedState(roomData);await syncPlayerList();subscribeRoom();refreshOnlineInfo();document.getElementById('onlineError').textContent='';if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
  }catch(err){document.getElementById('onlineError').textContent=err.message||'Gagal terhubung ke permainan.'}}
 async function syncPlayerList(){if(!online)return;const {data,error}=await supabase.from('maze_players').select('*').eq('room_code',roomCode);if(error||!data)return;for(const p of data)if(p.id!==playerId)updateRemote(p)}
-function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(!isHost&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'){unreadMessages++;document.getElementById('chatBtn').classList.add('unread')}}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver();if(payload?.won)showSharedWin()}).subscribe();roomChannel.track({id:playerId,nickname});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
+function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(acceptState(payload?.from)&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'){unreadMessages++;document.getElementById('chatBtn').classList.add('unread')}}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver();if(payload?.won)showSharedWin()}).on('broadcast',{event:'beam'},({payload})=>onBeam(payload)).on('broadcast',{event:'health'},({payload})=>onHealth(payload)).on('broadcast',{event:'brain'},({payload})=>onBrain(payload)).subscribe();roomChannel.track({id:playerId,nickname});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
 async function leaveOnline(show=true){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'player-left',payload:{id:playerId}});if(roomPoll){clearInterval(roomPoll);roomPoll=null;}if(roomChannel){await supabase.removeChannel(roomChannel);roomChannel=null}if(online&&roomCode)await supabase.from('maze_players').delete().eq('id',playerId);online=false;isHost=false;roomCode='';remoteGroup.clear();remotePlayers.clear();document.getElementById('onlineInfo').style.display='none';document.getElementById('hostStart').style.display='none';document.getElementById('chatBtn').style.display='none';document.getElementById('chatPanel').style.display='none';clearBarrier();if(show)showMessage('Keluar dari permainan online.')}
 async function startOnlineGame(){if(!online||!isHost||!onlineRoom)return;startMazeBgmFromUserAction();const {count}=await supabase.from('maze_players').select('*',{count:'exact',head:true}).eq('room_code',roomCode).gt('last_seen',new Date(Date.now()-60000).toISOString());if((count||0)<2){showMessage('Tunggu minimal satu pemain bergabung.');return}await writeRoom({status:'playing'});onlineRoom.status='playing';showOnlineWelcome();roomChannel?.send({type:'broadcast',event:'state',payload:{room:{...onlineRoom,status:'playing'}}});clearBarrier();document.getElementById('hostStart').style.display='none';refreshOnlineInfo();}
 document.getElementById('offlineMode').onclick=()=>{startMazeBgmFromUserAction();document.getElementById('onlinePanel').style.display='none';startRandomGame()};document.getElementById('createOnline').onclick=()=>joinOrCreate('create');document.getElementById('joinOnline').onclick=()=>joinOrCreate('join');document.getElementById('backOnline').onclick=()=>{document.getElementById('onlinePanel').style.display='none';const startScreen=document.getElementById('start');startScreen.style.display='flex';startScreen.style.background='';startScreen.querySelector('.intro').style.visibility='visible'};document.getElementById('hostStart').onclick=startOnlineGame;
@@ -1128,6 +1128,7 @@ function beamHitsPoint(origin,yawValue,pitchValue,tx,ty,tz,maxDistance=25){
  return dir.dot(to)>=Math.cos(0.88);
 }
 function anyYellowBeamHitsMonster(m){
+ if(freshClaim(m))return true;
  const mx=m.group.position.x,mz=m.group.position.z;
  if(yellowOn&&yellowCharge>0&&beamHitsPoint(camera.position,yaw,pitch,mx,1.1,mz))return true;
  if(online){
@@ -1149,6 +1150,7 @@ function showMonsterNotice(message,duration=3000){
   clearTimeout(monsterNoticeTimer);monsterNoticeTimer=setTimeout(()=>{el.classList.remove('show');el.style.display='none'},duration);
 }
 function yellowBeamOwner(m){
+ if(freshClaim(m))return m.claim;
  const mx=m.group.position.x,mz=m.group.position.z;
  if(yellowOn&&yellowCharge>0&&beamHitsPoint(camera.position,yaw,pitch,mx,1.1,mz))return {id:playerId,nickname:nickname||'Pemain'};
  if(online)for(const [id,g] of remotePlayers){
@@ -1191,7 +1193,7 @@ async function awaitRoomGameOver(){await writeRoom({status:'gameover',game_over:
 function updateMonsters(dt,now){
  // AI hanya dijalankan host saat permainan online sudah dimulai.
  if(online&&onlineRoom?.status!=='playing')return;
- if(online&&!isHost)return;
+ if(online&&!isBrain())return;
  const targets=[{id:playerId,x:camera.position.x,z:camera.position.z,local:true}];
  if(online)for(const [id,g] of remotePlayers){const p=g.userData.targetPos;if(p)targets.push({id,x:p.x,z:p.z,local:false});}
  for(const m of monsters){
@@ -1220,7 +1222,7 @@ function updateMonsters(dt,now){
      queueMonsterStateWrite();
      if(roomChannel){
       roomChannel.send({type:'broadcast',event:'monster-killed',payload:{monsterIndex:monsters.indexOf(m),nickname:killer.nickname,respawnAt:m.hiddenUntil}});
-      roomChannel.send({type:'broadcast',event:'monsters',payload:{monster_state:monsters.map(v=>({x:v.group.position.x,z:v.group.position.z,yaw:v.group.rotation.y,eliminated:!!v.eliminated,hiddenUntil:v.hiddenUntil,aggroTargetId:v.aggroTargetId}))}});
+      roomChannel.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state:monsters.map(v=>({x:v.group.position.x,z:v.group.position.z,yaw:v.group.rotation.y,eliminated:!!v.eliminated,hiddenUntil:v.hiddenUntil,aggroTargetId:v.aggroTargetId}))}});
      }
     }
    }
@@ -1585,7 +1587,6 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   for(const d of doors){if(d.unlocked)continue;const p=cellPos(d.x,d.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'door',data:d,dist});if(dist<best){best=dist;nearest={kind:'door',data:d}}}
   if(lootChest){const p=cellPos(lootChest.x,lootChest.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'chest',data:lootChest,dist});if(dist<best){best=dist;nearest={kind:'chest',data:lootChest}}}
   for(const l of wallLamps){if(l.powered)continue;const p=cellPos(l.x,l.z),dist=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(dist<3.25)nearby.push({kind:'lamp',data:l,dist});if(dist<best){best=dist;nearest={kind:'lamp',data:l}}}
-  if(!online|| (isHost&&onlineRoom?.status==='playing'))updateMonsters(dt,now);
   updateDangerSignal(now);updateMonsterCompass(now);if(now-alertTick>400){alertTick=now;updateMonsterRespawnAlerts();}
   const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
@@ -1594,11 +1595,11 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   if(actions.dataset.signature!==actionSignature){actions.replaceChildren();actions.dataset.signature=actionSignature;nearby.sort((a,b)=>a.dist-b.dist).forEach(o=>{const b=document.createElement('button');b.textContent=labels[o.kind](o.data);b.style.pointerEvents='auto';b.onclick=e=>{e.preventDefault();e.stopPropagation();nearest=o;interact()};actions.appendChild(b)})}
   let ib=document.getElementById('interactBtn');ib.style.display='none';
   let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){escapeCine(exit,()=>{if(online){writeRoom({status:'finished'}).then(()=>roomChannel?.send({type:'broadcast',event:'state',payload:{won:true}}));showSharedWin()}else{document.getElementById('finishText').textContent='🏆 MAP '+mapNo+' / 100 selesai. Tekan tombol untuk memilih map acak baru.';document.getElementById('finish').style.display='flex';}});}
-  if(now-revealTick>150){revealTick=now;revealMap();}mapTick+=dt;if(mapTick>.5){drawMap();mapTick=0}if(online){netTick+=dt;if(netTick>.06){netTick=0;roomChannel?.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}});}if(isHost&&onlineRoom?.status==='playing'&&now-lastMonsterSync>500){lastMonsterSync=now;const monster_state=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));roomChannel?.send({type:'broadcast',event:'monsters',payload:{monster_state}});queueMonsterStateWrite();}if(onlineRoom?.status==='playing'&&now-lastRoomWrite>3500){lastRoomWrite=now;(async()=>{const {data}=await supabase.from('maze_rooms').select('explored').eq('code',roomCode).single();const union=[...new Set([...(data?.explored||[]),...sharedExplored,...explored])];sharedExplored=new Set(union);await writeRoom({explored:union});})();}}
+  if(now-revealTick>150){revealTick=now;revealMap();}mapTick+=dt;if(mapTick>.5){drawMap();mapTick=0}if(online){netTick+=dt;if(netTick>.1){netTick=0;roomChannel?.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}});}if(false){lastMonsterSync=now;const monster_state=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));roomChannel?.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state}});queueMonsterStateWrite();}if(onlineRoom?.status==='playing'&&now-lastRoomWrite>3500){lastRoomWrite=now;(async()=>{const {data}=await supabase.from('maze_rooms').select('explored').eq('code',roomCode).single();const union=[...new Set([...(data?.explored||[]),...sharedExplored,...explored])];sharedExplored=new Set(union);await writeRoom({explored:union});})();}}
  }
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
- for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
- if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);fitBeams();animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
+ for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isBrain()&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
+ if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);fitBeams();frames++;animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
  if(!cctvFrame(now))renderer.render(scene,camera);
 }
 // ===== TAMBAHAN: cutscene, efek, pintu, monster, peta =====
@@ -1879,6 +1880,63 @@ function cctvFrame(now){
  if(shown.length){const o=shown[cctvNext++%shown.length];drawFeed(o.b.firstChild,cctvPosts[o.i])}
  return false;
 }
+// ===== AI monster: tidak ikut lag, dan pindah ke HP yang paling lancar =====
+let brainId=null,lastBrainState=0,hostHeard=0,standbyUntil=0,frames=0,myFps=30,fpsAt=performance.now(),lastAI=performance.now(),lastSend=0,lastHealth=0,brainRoom='';
+const peers=new Map();
+function isBrain(){return !online||(isHost?(brainId===null||brainId===playerId)&&performance.now()>standbyUntil:brainId===playerId)}
+function setBrain(id){
+ const was=isBrain();brainId=id;
+ if(!was&&isBrain()){ // ambil alih dari posisi terakhir
+  for(const m of monsters){const [x,z]=cellFromWorld(m.group.position.x,m.group.position.z);m.nextX=x;m.nextZ=z;m.repathAt=0;m.exposure=0;m.netTarget=null}
+ }
+}
+function acceptState(from){
+ if(isHost&&performance.now()<standbyUntil&&from){brainId=from;standbyUntil=0}
+ if(isBrain()||(brainId&&from!==brainId))return false;
+ lastBrainState=performance.now();return true;
+}
+function onHealth(p){if(p?.id)peers.set(p.id,{fps:+p.fps||0,host:!!p.host,at:performance.now()})}
+function onBrain(p){if(isHost||!p?.id)return;hostHeard=performance.now();setBrain(p.id)}
+function chooseBrain(t){
+ const alive=[...peers].filter(([,v])=>t-v.at<2500);
+ if(isHost){
+  if(t<standbyUntil)return;
+  const cur=brainId&&brainId!==playerId?peers.get(brainId):null;
+  const curFps=brainId&&brainId!==playerId?(cur&&t-cur.at<2500?cur.fps:0):myFps;
+  const best=[[playerId,{fps:myFps}],...alive].sort((a,b)=>b[1].fps-a[1].fps)[0];
+  if(curFps<20&&best[1].fps>=curFps+6)setBrain(best[0]);
+  roomChannel.send({type:'broadcast',event:'brain',payload:{id:brainId||playerId}});
+ }else if(t-hostHeard>4000&&t-lastBrainState>2000){ // host macet total
+  const ids=[playerId,...alive.filter(([,v])=>!v.host&&v.fps>0).map(([id])=>id)].sort();
+  setBrain(ids[0]); // semua HP memilih pengganti yang sama
+ }
+}
+// sorotan dilaporkan oleh HP penyorot sendiri: kena di layarnya = dihitung, siapa pun yang sedang dikejar
+function freshClaim(m){return !!m.claim&&performance.now()-m.claim.at<450}
+function onBeam(p){if(!isBrain()||!Array.isArray(p?.hits))return;for(const i of p.hits){const m=monsters[i];if(m&&!m.eliminated)m.claim={id:p.id,nickname:p.nickname||'Pemain',at:performance.now()}}}
+let lastBeam=0;
+function reportBeam(t){
+ if(isBrain()||!roomChannel||!yellowOn||yellowCharge<=0||t-lastBeam<150)return;
+ const hits=[];monsters.forEach((m,i)=>{if(!m.eliminated&&m.group.visible&&beamHitsPoint(camera.position,yaw,pitch,m.group.position.x,1.1,m.group.position.z))hits.push(i)});
+ if(!hits.length)return;lastBeam=t;roomChannel.send({type:'broadcast',event:'beam',payload:{id:playerId,nickname,hits}});
+}
+function aiTick(){
+ const t=performance.now(),gap=t-lastAI;lastAI=t;
+ if(t-fpsAt>=1000){myFps=document.hidden?0:frames*1000/(t-fpsAt);frames=0;fpsAt=t}
+ const playing=online&&onlineRoom?.status==='playing';
+ if(online&&brainRoom!==roomCode){brainRoom=roomCode;brainId=null;peers.clear();hostHeard=lastBrainState=t;standbyUntil=0}
+ if(!online){brainRoom='';brainId=null}
+ if(playing&&isHost&&gap>3000)standbyUntil=t+1500;
+ if(playing&&roomChannel&&t-lastHealth>1000){lastHealth=t;roomChannel.send({type:'broadcast',event:'health',payload:{id:playerId,fps:Math.round(myFps),host:isHost}});chooseBrain(t)}
+ if(playing&&!endStateHandled)reportBeam(t);
+ if((!online&&document.hidden)||!started||cine||(online?!playing||endStateHandled:won)||welcomeActive||welcomePending||welcomeTransition||!isBrain())return;
+ // waktu nyata dibagi langkah kecil: kecepatan monster tetap sama walau HP patah-patah
+ let left=Math.min(gap,500)/1000;
+ while(left>.001&&!(online?gameEndingSent:won)){const step=Math.min(left,.05);left-=step;updateMonsters(step,t)}
+ if(playing&&roomChannel&&t-lastSend>200){lastSend=t;roomChannel.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state:monsters.map(m=>({x:+m.group.position.x.toFixed(2),z:+m.group.position.z.toFixed(2),yaw:+m.group.rotation.y.toFixed(2),eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}))}})}
+}
+// detak dari Worker supaya tidak bergantung pada kecepatan gambar
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));let busy=0;w.onmessage=()=>{if(performance.now()-busy<40)return;busy=performance.now();aiTick()}}catch(e){setInterval(aiTick,50)}
 // --- pintu ---
 function decorate(d){
  const m=d.mesh,hex=d.exit?0x20d98b:keyColors[d.color],iron=0x3a3d45,both=[-1,1];

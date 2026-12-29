@@ -272,6 +272,16 @@ body .hp #signalValue{font-size:17px;margin-top:6px}
 .hp #hpChasers span{display:block;border:2px solid;border-radius:10px;padding:6px;margin-top:6px;font-weight:800}
 .hp-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #fff2}.hp-row b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 </style>
+<style id="cctv">
+body #walkiePanel.lebar{width:min(320px,60vw)!important}
+#hpCctv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body #hpCctv button{padding:0;border:1px solid #5c6b60;border-radius:6px;overflow:hidden;background:#000}
+#hpCctv canvas{display:block;width:100%;aspect-ratio:16/9}
+#cctvView{display:none;position:fixed;inset:0;z-index:9;background:#000;flex-direction:column}
+#cctvView canvas{flex:1;min-height:0;width:100%;object-fit:contain}
+#cctvView div{display:flex;justify-content:center;gap:10px;padding:6px}
+body #monsterWarning{z-index:10!important}
+</style>
 </head>
 <body>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
@@ -1589,15 +1599,15 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
  if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);fitBeams();animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
- renderer.render(scene,camera);
+ if(!cctvFrame(now))renderer.render(scene,camera);
 }
 // ===== TAMBAHAN: cutscene, efek, pintu, monster, peta =====
 let cine=null;
 const $=id=>document.getElementById(id);
 const ui=document.createElement('div');
-ui.innerHTML='<div id="lidT" class="lid"></div><div id="lidB" class="lid"></div><div id="flashW"></div><div id="cineText"></div><button id="skipCine">Lewati</button><button id="readBtn">📜 Baca tulisan</button><div id="readBox"><div><h3>Tulisan di dinding</h3><p>Konon, tempat ini dulunya tempat rahasia yang ditinggalkan setelah sebuah kejadian misterius. Sejak saat itu, tak seorang pun tahu apa yang sebenarnya terjadi di dalamnya. Lorong-lorongnya tetap terbuka, menunggu seseorang menemukan rahasia yang terkubur di balik kegelapan.</p><p>Jika ada sesuatu yang mendekat, <b>larilah ke tempat terang</b> atau <b>gunakan cahaya kuning</b>. Konon cahaya ini punya keterikatan khusus dengan cerita sejarah Dewi Sandra.</p><button id="readClose">Tutup</button></div></div>';
+ui.innerHTML='<div id="lidT" class="lid"></div><div id="lidB" class="lid"></div><div id="flashW"></div><div id="cineText"></div><button id="skipCine">Lewati</button><button id="readBtn">📜 Baca tulisan</button><div id="readBox"><div><h3>Asal-usul labirin</h3><p>Konon, tempat ini dulunya tempat rahasia yang ditinggalkan setelah sebuah kejadian misterius. Sejak saat itu, tak seorang pun tahu apa yang sebenarnya terjadi di dalamnya. Lorong-lorongnya tetap terbuka, menunggu seseorang menemukan rahasia yang terkubur di balik kegelapan.</p><p>Jika ada sesuatu yang mendekat, <b>larilah ke tempat terang</b> atau <b>gunakan cahaya kuning</b>. Konon cahaya ini punya keterikatan khusus dengan cerita sejarah Dewi Sandra.</p><button id="readClose">Tutup</button></div></div>';
 document.body.append(...ui.children);
-$('readBtn').onclick=()=>$('readBox').style.display='flex';
+$('readBtn').onclick=()=>{const b=$('readBtn');$('readBox').querySelector('h3').textContent=b.dataset.title;const p=$('readBox').querySelector('p');p.textContent=b.dataset.text;p.style.whiteSpace='pre-line';$('readBox').querySelectorAll('p').forEach((e,i)=>e.style.display=i?'none':'block');$('readBox').style.display='flex'};
 $('readClose').onclick=()=>$('readBox').style.display='none';
 const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
 function keys(t,list){for(let i=1;i<list.length;i++)if(t<list[i][0]){const [a,x]=list[i-1],[b,y]=list[i];return x+(y-x)*ease((t-a)/(b-a))}return list.at(-1)[1]}
@@ -1637,13 +1647,19 @@ function escapeCine(exit,finish){
   $('cineText').textContent=t<2.6?'Pintu keluar terbuka…':t<4.6?'Cahaya! Aku bisa merasakannya.':'Aku bebas.';
  },()=>{m.visible=false;scene.remove(glow);glow.material.dispose();$('flashW').style.opacity=0;finish()});
 }
-// --- tulisan dinding yang jelas ---
+// --- papan tulisan yang jelas ---
+function signTexture(title,text){
+ const W=1024,H=800,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#d8c398';g.fillRect(0,0,W,H);g.strokeStyle='#5a3a17';g.lineWidth=14;g.strokeRect(20,20,W-40,H-40);g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#4a0d08';g.font='900 58px Georgia';g.fillText(title,W/2,92);
+ let size=66,lines;
+ do{size-=2;g.font=`700 ${size}px Georgia`;lines=[];for(const para of text.split('\n')){let l='';for(const w of para.split(' ')){const t=l?l+' '+w:w;if(g.measureText(t).width>920&&l){lines.push(l);l=w}else l=t}lines.push(l)}}while(lines.length*size*1.28>590&&size>24);
+ g.fillStyle='#24160a';lines.forEach((l,i)=>g.fillText(l,W/2,455+(i-(lines.length-1)/2)*size*1.28));
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+const spawnStory='Konon, tempat ini dulunya merupakan tempat rahasia yang ditinggalkan setelah sebuah kejadian misterius. Sejak saat itu, tak seorang pun mengetahui apa yang sebenarnya terjadi di dalamnya. Lorong-lorongnya tetap terbuka, seolah menunggu seseorang untuk menemukan rahasia yang terkubur di balik kegelapan.\n\nSesuatu aneh muncul di tempat ini, berlarilah ke tempat yang lebih terang jika ada sesuatu yang mendekat atau gunakan cahaya berwarna kuning. Konon katanya cahaya ini memiliki keterikatan khusus dengan cerita sejarah Dewi Sandra.';
 addSpawnWallWriting=function(sp){
- const c=document.createElement('canvas');c.width=1024;c.height=800;const g=c.getContext('2d');
- g.fillStyle='#0b0807e6';g.fillRect(0,0,1024,800);g.strokeStyle='#a98545';g.lineWidth=10;g.strokeRect(18,18,988,764);g.textAlign='center';
- [['PERINGATAN',110,100,'#ff5a4d'],['Tempat rahasia ini ditinggalkan',215,56],['setelah kejadian misterius.',285,56],['Jika ada yang mendekat:',400,60,'#ffd45c'],['LARI ke tempat terang',495,66],['atau pakai SENTER KUNING',580,62,'#ffd45c'],['Cahaya kuning terikat pada',680,46,'#c9b99a'],['kisah Dewi Sandra.',740,46,'#c9b99a']].forEach(([s,y,f,col])=>{g.font=`800 ${f}px system-ui,Arial`;g.fillStyle=col||'#fff1d6';g.fillText(s,512,y,940)});
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
- const s=mk(new THREE.PlaneGeometry(2.8,2.19),new THREE.MeshBasicMaterial({map:t,transparent:true,fog:false,color:0xd8d8d8}),sp.x,1.62,sp.z-CELL*.495);propGroup.add(s);
+ propGroup.add(mk(new THREE.PlaneGeometry(2.95,2.3),new THREE.MeshBasicMaterial({map:signTexture('PERINGATAN',spawnStory),color:0xcfcfcf}),sp.x,1.55,sp.z-CELL*.495));
  makeBloodSign('AEC',{x:sp.x-CELL*.495,y:1.78,z:sp.z,rotationY:Math.PI/2,width:2.75,height:1.75,fontSize:270,animated:true});
 };
 // --- monster lebih seram ---
@@ -1686,7 +1702,8 @@ function fx(now,dt){
   if(e.ghost){e.ghost.rotation.y+=dt*9*k;e.ghost.scale.setScalar(Math.max(.01,1-ease(k*1.2)));e.ghost.position.y=k*1.2}
   if(k>=1){scene.remove(e.grp);for(const o of [e.pts,e.ring,e.beam]){o.geometry.dispose();o.material.dispose()}effects.splice(i,1)}
  }
- const sp=cellPos(1,1),near=started&&!won&&!cine&&Math.hypot(camera.position.x-sp.x,camera.position.z-sp.z)<2.4;
+ const sp=cellPos(1,1),p=camera.position,room=loreSpots.find(o=>Math.hypot(p.x-o.x,p.z-o.z)<3.6&&Math.abs(p.x-o.c.x)<CELL*2.5&&Math.abs(p.z-o.c.z)<CELL*2.5),near=started&&!won&&!cine&&(Math.hypot(p.x-sp.x,p.z-sp.z)<2.4||!!room);
+ if(near){$('readBtn').dataset.title=room?'Sejarah Dewi Sandra':'Tulisan di dinding spawn';$('readBtn').dataset.text=room?room.text:spawnStory}
  $('readBtn').style.display=near&&!document.body.classList.contains('intro-active')?'block':'none';
 }
 // --- notifikasi kartu ---
@@ -1746,7 +1763,7 @@ function fitBeams(){ // kerucut berhenti di dinding
 // ===== HP =====
 {
  const panel=$('walkiePanel'),doorList=$('doorDistanceList'),spawnList=$('monsterRespawnList');
- const apps=[['sinyal','📡','Sinyal','#12633a'],['jumlah','👹','Pengejar','#8c1d18'],['pintu','🚪','Pintu keluar','#0d6b63'],['laci','🗝️','Laci kunci','#8a6410'],['spawn','⏳','Spawn','#4b2a86']];
+ const apps=[['sinyal','📡','Sinyal','#12633a'],['jumlah','👹','Pengejar','#8c1d18'],['pintu','🚪','Pintu keluar','#0d6b63'],['laci','🗝️','Laci kunci','#8a6410'],['spawn','⏳','Spawn','#4b2a86'],['cctv','📹','CCTV','#3b4653']];
  panel.innerHTML=`<div class="hp"><div class="hp-top"><span id="hpJam"></span><i></i><span>▮▮▮ 🔋</span></div>
  <div class="hp-home"><div class="hp-logo">AEC</div><div class="hp-grid">${apps.map(([k,i,n,c])=>`<button data-app="${k}"><u style="background:${c}">${i}<em id="badge-${k}"></em></u>${n}</button>`).join('')}</div></div>
  ${apps.map(([k,i,n])=>`<section data-page="${k}"><button class="hp-back">‹ Kembali</button><h4>${i} ${n}</h4><div class="isi"></div></section>`).join('')}</div>`;
@@ -1756,8 +1773,10 @@ function fitBeams(){ // kerucut berhenti di dinding
  page('pintu').innerHTML='<div class="besar" id="hpExit">—</div><p id="hpExitText"></p><h5>Pintu terkunci</h5>';page('pintu').appendChild(doorList);
  page('laci').innerHTML='<div id="hpDrawers"></div>';
  page('spawn').innerHTML='<p>Monster akan spawn dalam:</p>';page('spawn').appendChild(spawnList);
+ page('cctv').innerHTML='<p>Ketuk gambar untuk memperbesar.</p><div id="hpCctv"></div>';
+ page('cctv').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b)openCctv(+b.dataset.cam)});
  const show=k=>{panel.querySelector('.hp-home').style.display=k?'none':'flex';panel.querySelectorAll('section').forEach(s=>s.style.display=s.dataset.page===k?'block':'none')};
- panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app)show(b.dataset.app);else if(b.classList.contains('hp-back'))show()});
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app){show(b.dataset.app);panel.classList.toggle('lebar',b.dataset.app==='cctv')}else if(b.classList.contains('hp-back')){show();panel.classList.remove('lebar')}});
  const btn=$('walkieBtn');btn.title='HP';btn.setAttribute('aria-label','HP');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
  const dist=(x,z)=>{const p=cellPos(x,z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z).toFixed(1)+' m'};
  const set=(id,v)=>{const el=$(id);if(el.innerHTML!==v)el.innerHTML=v};
@@ -1774,6 +1793,92 @@ function fitBeams(){ // kerucut berhenti di dinding
  show();
  updateMonsterCompass(performance.now(),true);
 }
+// --- 8 catatan sejarah Dewi Sandra di ruangan terkunci ---
+const roomWallStories=[
+ 'Banyak orang mengatakan sosok putih yang menjaga tempat ini merupakan sosok iblis.',
+ 'Cahaya kuning dikenal sebagai ketentraman oleh masyarakat zaman dahulu.',
+ 'Tidak ada yang tahu pastinya kapan bangunan ini ada, masyarakat percaya bangunan ini sudah ada sejak 640 tahun yang lalu.',
+ 'Beberapa orang berspekulasi, Dewi Sandra dan kedua temannya pernah bertemu di satu tempat yang besar berliku-liku, kedua temannya dikatakan sering berselisih paham.',
+ 'Dewi Sandra konon katanya sering bersama ke dua temannya, salah satunya menyukai permainan labirin.',
+ 'Dibuku sejarah Dewi Sandra, tercatat ada seorang pemuda yang menjadi teman Dewi Sandra, dia dijuluki sang cahaya.',
+ 'Ratusan tahun yang lalu masyarakat percaya cahaya umumnya bisa mengusir iblis jahat.',
+ 'Sejarah Dewi Sandra, sebagian besar menceritakan kehidupan Dewi Sandra sebagai pemimpin rakyatnya.'
+ ];
+let loreSpots=[],loreMats=null;
+function addRoomLore(){
+ loreSpots=[];
+ loreMats??=roomWallStories.map(t=>new THREE.MeshBasicMaterial({map:signTexture('SEJARAH DEWI SANDRA',t),color:0xbdbdbd}));
+ const geo=new THREE.PlaneGeometry(2.8,2.19);let i=0;
+ for(const d of doors){
+  const r=d.roomData;if(!r)continue;
+  const n=i++;
+  // utamakan dinding di seberang pintu
+  const opp=[Math.sign(r.cx-r.entryX),Math.sign(r.cz-r.entryZ)];
+  const [a,b]=[opp,[0,-1],[-1,0],[1,0],[0,1]].find(([a,b])=>grid[r.cz+b*3]?.[r.cx+a*3]===1)||opp;
+  const w=cellPos(r.cx+a*3,r.cz+b*3),x=w.x-a*(CELL/2+.03),z=w.z-b*(CELL/2+.03);
+  const s=mk(geo,loreMats[n%8],x,1.62,z);s.rotation.y=Math.atan2(-a,-b);propGroup.add(s);
+  loreSpots.push({x,z,c:cellPos(r.cx,r.cz),text:roomWallStories[n%8]});
+ }
+}
+// ===== CCTV pos jaga monster =====
+let cctvPosts=[],cctvFull=-1,cctvLast=0,cctvNext=0;
+const cctvCam=new THREE.PerspectiveCamera(80,1,.08,30);
+const camGeo=merge([[box(.3,.22,.42),0xd5d8dc],[box(.36,.04,.5),0x8b9098,[0,.14,.03]],[cyl(.09,.11,.14,12),0x22252a,[0,0,.27],[Math.PI/2,0,0]],[cyl(.06,.06,.02,12),0x0a1a2a,[0,0,.345],[Math.PI/2,0,0]],[cyl(.035,.035,.3,6),0x555a62,[0,.27,-.1]],[box(.22,.05,.22),0x555a62,[0,.43,-.1]]]);
+const ledMat=new THREE.MeshBasicMaterial({color:0xff1808}),ledGeo=ball(.028,6,6);
+function setupCctv(){
+ cctvPosts=monsters.map((m,i)=>{
+  const h=cellPos(m.homeX,m.homeZ);let dir=[0,1],best=-1;
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){let n=0;while(n<5&&grid[m.homeZ+b*(n+1)]?.[m.homeX+a*(n+1)]===0)n++;if(n>best){best=n;dir=[a,b]}}
+  const [a,b]=dir,pos=new THREE.Vector3(h.x-a*1.1,2.75,h.z-b*1.1),look=new THREE.Vector3(h.x+a*1.6,.8,h.z+b*1.6);
+  const unit=mk(camGeo,metalMat,h.x-a*1.36,2.93,h.z-b*1.36);unit.lookAt(look);unit.add(mk(ledGeo,ledMat,.1,.06,.22));propGroup.add(unit);
+  return {m,i,pos,look,unit};
+ });
+}
+const noise=document.createElement('canvas');noise.width=noise.height=128;
+{const g=noise.getContext('2d'),d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255;d.data[i+3]=255}g.putImageData(d,0,0)}
+function drawFeed(cv,post){
+ const {m}=post,g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ cctvCam.aspect=innerWidth/innerHeight;cctvCam.updateProjectionMatrix();cctvCam.position.copy(post.pos);
+ // kamera mengikuti monster yang dekat pos, selain itu menyapu pelan
+ const mp=m.group.position,track=!m.eliminated&&Math.hypot(mp.x-post.look.x,mp.z-post.look.z)<5;
+ if(track)cctvCam.lookAt(mp.x,1.2,mp.z);else{cctvCam.lookAt(post.look);cctvCam.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.sin(performance.now()/1800+post.i)*.3)}
+ const amb=ambient.intensity,fog=scene.fog.density,vis=propGroup.children.map(o=>o.visible);
+ for(const o of propGroup.children){const q=o.userData.center||o.position;o.visible=Math.hypot(q.x-post.pos.x,q.z-post.pos.z)<20}
+ post.unit.visible=false;ambient.intensity=3.2;scene.fog.density=.05;
+ renderer.render(scene,cctvCam);
+ ambient.intensity=amb;scene.fog.density=fog;propGroup.children.forEach((o,i)=>o.visible=vis[i]);post.unit.visible=true;
+ const s=renderer.domElement,k=Math.max(W/s.width,H/s.height);
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(s,(W-s.width*k)/2,(H-s.height*k)/2,s.width*k,s.height*k);
+ g.globalCompositeOperation='saturation';g.fillStyle='#808080';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='multiply';g.fillStyle='#b8f0c8';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='source-over';g.globalAlpha=.1;const ox=Math.random()*128,oy=Math.random()*128;
+ for(let x=-ox;x<W;x+=128)for(let y=-oy;y<H;y+=128)g.drawImage(noise,x,y);
+ g.globalAlpha=.22;g.fillStyle='#000';for(let y=0;y<H;y+=3)g.fillRect(0,y,W,1);
+ g.globalAlpha=.08;g.fillStyle='#fff';g.fillRect(0,(performance.now()/12)%H,W,H*.05);g.globalAlpha=1;
+ const v=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.62);v.addColorStop(0,'#0000');v.addColorStop(1,'#000c');g.fillStyle=v;g.fillRect(0,0,W,H);
+ const f=Math.max(11,W/40),d=new Date();g.font=`700 ${f}px monospace`;g.textBaseline='top';g.fillStyle='#eafff0';g.textAlign='left';
+ g.fillText(`CAM ${String(post.i+1).padStart(2,'0')}`,f,f*.8);g.textBaseline='bottom';g.fillText(d.toLocaleDateString('id-ID')+' '+d.toLocaleTimeString('id-ID'),f,H-f*.6);
+ g.textAlign='right';g.fillStyle=track?'#ff6a5c':'#eafff0';g.fillText(m.eliminated?'TARGET HILANG':track?'MONSTER TERPANTAU':'POS KOSONG',W-f,H-f*.6);
+ g.textBaseline='top';g.fillStyle='#ff3b30';g.fillText(Date.now()%1000<600?'● REC':'  REC',W-f,f*.8);
+}
+const view=document.createElement('div');view.id='cctvView';view.innerHTML='<canvas width="800" height="450"></canvas><div><button data-go="-1">‹ Sebelumnya</button><button data-go="0">✕ Tutup</button><button data-go="1">Berikutnya ›</button></div>';document.body.appendChild(view);
+function openCctv(i){cctvFull=i;view.style.display=i<0?'none':'flex';if(i>=0){const c=view.firstChild;c.height=Math.round(800*Math.max(.45,Math.min(.75,innerHeight/innerWidth)))}cctvLast=0}
+view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const go=+b.dataset.go;openCctv(go?(cctvFull+go+cctvPosts.length)%cctvPosts.length:-1)};
+function cctvFrame(now){
+ if(cctvFull>=0){
+  if(won||cine||!cctvPosts[cctvFull]){openCctv(-1);return false}
+  if(now-cctvLast>90){cctvLast=now;drawFeed(view.firstChild,cctvPosts[cctvFull])}
+  return true;
+ }
+ const list=$('hpCctv'),panel=$('walkiePanel');
+ if(!list||!started||won||panel.style.display!=='block'||list.closest('section').style.display!=='block'||now-cctvLast<220||!cctvPosts.length)return false;
+ cctvLast=now;
+ if(list.childElementCount!==cctvPosts.length)list.innerHTML=cctvPosts.map((_,i)=>`<button data-cam="${i}" aria-label="Perbesar CCTV ${i+1}"><canvas width="240" height="135"></canvas></button>`).join('');
+ // satu kamera diperbarui per giliran agar ringan; utamakan yang sedang terlihat
+ const sec=list.closest('section'),box0=sec.getBoundingClientRect(),shown=[...list.children].map((b,i)=>({b,i,r:b.getBoundingClientRect()})).filter(o=>o.r.bottom>box0.top&&o.r.top<box0.bottom);
+ if(shown.length){const o=shown[cctvNext++%shown.length];drawFeed(o.b.firstChild,cctvPosts[o.i])}
+ return false;
+}
 // --- pintu ---
 function decorate(d){
  const m=d.mesh,hex=d.exit?0x20d98b:keyColors[d.color],iron=0x3a3d45,both=[-1,1];
@@ -1789,7 +1894,7 @@ function decorate(d){
   const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),fog:false});
   for(const f of both){const s=mk(new THREE.PlaneGeometry(1.5,.47),mat,0,.55,f*.25);if(f<0)s.rotation.y=Math.PI;m.add(s)}}
 }
-const baseRebuild=rebuild;rebuild=function(){baseRebuild();doors.forEach(decorate)};
+const baseRebuild=rebuild;rebuild=function(){baseRebuild();doors.forEach(decorate);addRoomLore();setupCctv()};
 // --- peta ---
 let mapFull=false;
 $('mapPanel').onclick=()=>{mapFull=!mapFull;drawMap()};

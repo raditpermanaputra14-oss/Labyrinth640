@@ -2544,7 +2544,8 @@ function remoteNotice(old,who){
 setInterval(()=>{if(started&&document.hidden)sendTech()},1000);
 const genStage=()=>tech.gen?2:tech.fuel?1:0;
 const southZ=()=>cellPos(1,1).z-CELL/2+CELL*3; // permukaan dinding selatan ruang spawn
-const genPoint=()=>({x:cellPos(1,1).x+5.4,z:southZ()-.55});
+const genPoint=()=>({x:cellPos(1,1).x+5.4,z:southZ()-.85});
+const GEN_SCALE=2; // ukuran generator (1 = ukuran lama)
 const leverPoint=()=>({x:cellPos(1,1).x+3,z:southZ()-.15});
 let genParts=null;
 
@@ -2723,7 +2724,7 @@ function cable(points,mat){
 function buildPower(s,h){
  const gp=genPoint(),lp=leverPoint(),wz=southZ(),wx=s.x-h;
  // generator
- const gen=new THREE.Group();gen.position.set(gp.x,0,gp.z);gen.userData.center=gen.position;propGroup.add(gen);
+ const gen=new THREE.Group();gen.position.set(gp.x,0,gp.z);gen.userData.center=gen.position;gen.scale.setScalar(GEN_SCALE);propGroup.add(gen);
  gen.add(mk(merge([
   [box(1.3,.07,.72),0x22262d,[0,.09,0]],...[-.55,.55].flatMap(x=>[-.28,.28].map(z=>[box(.12,.07,.12),0x111111,[x,.035,z]])),
   ...[-.62,.62].flatMap(x=>[-.32,.32].map(z=>[box(.05,.9,.05),0x1b1d22,[x,.54,z]])),
@@ -2734,8 +2735,8 @@ function buildPower(s,h){
   [cyl(.055,.055,.35,10),0x2b2b2b,[-.57,.42,.12],[0,0,PI2]]
  ]),metalMat));
  const genLed=new THREE.MeshBasicMaterial({color:0xff2a1a,fog:false}),led=new THREE.Mesh(ball(.028,8,6),genLed);led.position.set(.34,.29,-.28);gen.add(led);
- const genSign=signPlate(1.2,.4);genSign.m.position.set(gp.x,1.6,wz-.02);propGroup.add(genSign.m);
- furniture.push({x0:gp.x-.68,x1:gp.x+.68,z0:gp.z-.38,z1:wz});
+ const genSign=signPlate(1.2,.4);genSign.m.position.set(gp.x,2.5,wz-.02);propGroup.add(genSign.m);
+ furniture.push({x0:gp.x-.68*GEN_SCALE,x1:gp.x+.68*GEN_SCALE,z0:gp.z-.38*GEN_SCALE,z1:wz});
  // panel tuas listrik di dinding
  const panel=mk(merge([[box(.52,.74,.09),0x4a515c,[0,0,0]],[box(.44,.64,.02),0x2a2f37,[0,0,-.052]],[box(.06,.42,.02),0x0b0c10,[0,0,-.066]],...[-.2,.2].flatMap(x=>[-.3,.3].map(y=>[cyl(.018,.018,.02,8),0xc9ced6,[x,y,-.064],[PI2,0,0]])),[box(.44,.06,.015),0xe0a800,[0,.31,-.066]]]),metalMat,lp.x,1.35,wz-.05);propGroup.add(panel);
  const handle=new THREE.Group();handle.position.set(lp.x,1.35,wz-.12);handle.userData.center=handle.position;propGroup.add(handle);
@@ -2745,7 +2746,7 @@ function buildPower(s,h){
  // kabel: generator → tuas → router → komputer
  const cabGen=new THREE.MeshBasicMaterial({color:0x17191d}),cabOut=new THREE.MeshBasicMaterial({color:0x17191d});
  const zc=wz-.05,xc=wx+.05,top=2.85,rz=s.z+CELL,dz=s.z+CELL*2;
- cable([[gp.x-.6,.42,gp.z+.12],[gp.x-.85,.05,gp.z+.12],[gp.x-.85,.05,zc],[lp.x+.14,.05,zc],[lp.x+.14,.98,zc]],cabGen);
+ cable([[gp.x-.6*GEN_SCALE,.42*GEN_SCALE,gp.z+.12*GEN_SCALE],[gp.x-1.45,.05,gp.z+.12*GEN_SCALE],[gp.x-1.45,.05,zc],[lp.x+.14,.05,zc],[lp.x+.14,.98,zc]],cabGen);
  cable([[lp.x-.26,1.45,zc],[lp.x-.6,1.45,zc],[lp.x-.6,top,zc],[xc,top,zc],[xc,top,rz+.42],[xc,2.05,rz+.42],[xc+.03,2.05,rz+.28]],cabOut); // router
  cable([[xc,top,dz],[xc,.06,dz],[xc+.55,.06,dz],[wx+.46,.06,dz-1],[wx+.46,.27,dz-1]],cabOut); // komputer
  const at=new THREE.Vector3(lp.x,0,lp.z),arcGen=makeArcs(cableRuns(cabGen),at),arcOut=makeArcs(cableRuns(cabOut),at);

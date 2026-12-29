@@ -428,9 +428,9 @@ function randomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let out='';
 function seedOnlineMap(code){let seed=2166136261;for(let i=0;i<code.length;i++){seed^=code.charCodeAt(i);seed=Math.imul(seed,16777619)}rand=()=>{seed+=0x6D2B79F5;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
 function roomRemaining(){return Math.max(0,Math.ceil((roomExpiresAt-Date.now())/1000))}
 function refreshOnlineInfo(){if(!online||!roomCode)return;const sec=roomRemaining();onlineInfo(`<b>KODE PERMAINAN: ${roomCode}</b>${onlineRoom?.status==='waiting'?`<br>Kode berlaku: ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`:''}<br><span id="onlinePlayers">Pemain: ${remotePlayers.size+1}/4</span>${onlineRoom?.status==='waiting'?'<br>Menunggu host memulai permainan…':''}`);if(sec<=0&&onlineRoom?.status==='waiting')expireOnlineRoom()}
-function makeBarrier(){if(spawnBarrier)world.remove(spawnBarrier);spawnBarrier=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0x48b9ff,transparent:true,opacity:.22,wireframe:true});const sp=cellPos(1,1);for(let i=0;i<12;i++){const a=i*Math.PI/6,x=sp.x+Math.cos(a)*7,z=sp.z+Math.sin(a)*7;const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.2,6),mat);post.position.set(x,1.6,z);spawnBarrier.add(post)}const ring=new THREE.Mesh(new THREE.TorusGeometry(7,.06,5,48),mat);ring.rotation.x=Math.PI/2;ring.position.set(sp.x,.12,sp.z);spawnBarrier.add(ring);world.add(spawnBarrier)}
-function clearBarrier(){if(spawnBarrier){world.remove(spawnBarrier);spawnBarrier=null}}
-function waitingBarrierBlocks(x,z){if(!online||onlineRoom?.status!=='waiting')return false;const sp=cellPos(1,1);return Math.hypot(x-sp.x,z-sp.z)>7.1}
+function makeBarrier(){buildBarrier()}
+function clearBarrier(){if(spawnBarrier){world.remove(spawnBarrier);spawnBarrier.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});spawnBarrier=null}}
+function waitingBarrierBlocks(x,z){if(!waitingHost())return false;const e=spawnEdge();return x>e.x-.45||z>e.z-.45}
 function createRemote(id,name){
  const g=new THREE.Group();
  const av=makeAvatar(),body=av.torso;g.add(av.g);
@@ -2054,7 +2054,7 @@ drawMap=function(){
 
 // ===== STASIUN SPAWN: perlengkapan, komputer 3 layar, router, livestream =====
 const GEAR=[['putih','SENTER PUTIH'],['kuning','SENTER KUNING'],['kompas','GHOSTMETER'],['peta','PETA'],['ransel','RANSEL'],['hp','HP'],['ht','RADIO PESAN'],['kamera','KAMERA LIVE'],['bensin','BENSIN']];
-const tech={router:false,pc:false,fuel:false,gen:false,lever:false,ver:{},ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2};
+const tech={router:false,pc:false,fuel:false,gen:false,lever:false,sw:{},clock:0,ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2};
 let furniture=[],gearItems=[],pcScreens=[],routerLed=null,selfAv=null,pcOpen=false,pcBig=null;
 const feeds=new Map();
 const hasLight=set=>set.has('putih')||set.has('kuning');
@@ -2139,18 +2139,17 @@ const anyLive=()=>slots().some(p=>p.live);
 const stopped=()=>tech.ep>0&&!anyLive();
 
 // ===== sinkronisasi antar pemain =====
-function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,sw:Object.fromEntries(SW.map(k=>[k,tech[k]])),v:tech.ver,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
+function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,sw:tech.sw,n:nickname,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
 function setArm(av,set){av.aR.geometry=hasLight(set)?armTorch:armDown;av.cam.visible=set.has('kamera')}
 function onTech(p){
  if(!p?.id||p.id===playerId)return;
- const snap=()=>[...SW.map(k=>tech[k]),tech.ep].join(),before=snap();
- // tiap saklar punya nomor versi: perubahan terbaru yang dipakai (bisa hidup maupun mati)
- for(const k of SW){const v=Number(p.v?.[k])||0;if(v>(tech.ver[k]||0)){tech.ver[k]=v;tech[k]=!!p.sw?.[k]}}
- if(!tech.lever){tech.router=false;tech.pc=false}
+ const snap=()=>[...SW.map(k=>tech[k]),tech.ep].join(),before=snap(),old={gen:tech.gen,fuel:tech.fuel,lever:tech.lever,router:tech.router,pc:tech.pc};
+ const stale=mergeSwitches(p.sw);
  const e=Number(p.e)||0;if(e>tech.ep){tech.ep=e;tech.viewers=0;addLive('SISTEM','Livestream dihentikan.',true)}
  const g=remotePlayers.get(p.id);
  if(g){g.userData.liveEp=Number(p.l);g.userData.gear=new Set(Array.isArray(p.g)?p.g:[]);setArm(g.userData,g.userData.gear)}
- if(mergeDonasi(p.d)||before!==snap())refreshTech();
+ if(mergeDonasi(p.d)||before!==snap()){refreshTech();remoteNotice(old,String(p.n||'Pemain lain').slice(0,18))}
+ if(stale||tech.ep>e)replyTech(); // pengirim ketinggalan: langsung kirim keadaan terbaru
 }
 function refreshTech(){if(routerLed)routerLed.color.setHex(tech.router?0x32ff7a:0xff2a1a);paintPower();paintScreens();renderPc();renderHpLive()}
 function addAvatarExtras(av,parent){const cam=mk(itemGeo.kamera,itemMat,0,1.27,-.2);cam.rotation.y=Math.PI;cam.scale.setScalar(.8);cam.visible=false;parent.add(cam);av.cam=cam;av.aR.geometry=armDown}
@@ -2470,9 +2469,9 @@ function techNearby(){
  if(dr<2.3)out.push({kind:'router',data:{x:'router',z:0,opened:tech.router},dist:dr});
  if(tech.pc&&dp<1.7)out.push({kind:'pcoff',data:{x:'pcoff',z:0},dist:dp+.35});
  const gp=genPoint(),dg=flatDist(gp.x,gp.z);
- if(dg<2.3)out.push({kind:'gen',data:{x:'gen'+genStage(),z:0},dist:dg});
+ if(dg<2.3&&!waitingHost())out.push({kind:'gen',data:{x:'gen'+genStage(),z:0},dist:dg});
  const lp=leverPoint(),dl=flatDist(lp.x,lp.z);
- if(dl<2.1)out.push({kind:'lever',data:{x:'lever',z:0,opened:tech.lever},dist:dl});
+ if(dl<2.1&&!waitingHost())out.push({kind:'lever',data:{x:'lever',z:0,opened:tech.lever},dist:dl});
  return out;
 }
 function techInteract(o){
@@ -2484,7 +2483,7 @@ function techInteract(o){
  if(o.kind==='pcoff'){turnOffPc();return}
  if(!tech.pc){
   if(!tech.lever)return showMessage('Listrik mati. Nyalakan tuas listrik dulu.');
-  setSwitch('pc',true);showMessage(tech.router?'Komputer menyala.':'Komputer menyala… NO CONNECTION.');sendTech();refreshTech();return}
+  setSwitches({pc:true});showMessage(tech.router?'Komputer menyala.':'Komputer menyala… NO CONNECTION.');sendTech();refreshTech();return}
  openPc();
 }
 const thought=document.createElement('div');thought.id='thought';document.body.appendChild(thought);
@@ -2515,38 +2514,67 @@ function techFrame(now){
 }
 // ===== LISTRIK: bensin → generator → tuas → router & komputer =====
 const SW=['router','pc','fuel','gen','lever'];
-function setSwitch(k,v){if(tech[k]===v)return;tech[k]=v;tech.ver[k]=(tech.ver[k]||0)+1}
+// Tiap saklar menyimpan [nilai, nomor urut, id pengubah]. Perubahan terbaru menang di semua HP,
+// jadi walau dua pemain menekan bersamaan atau ada pesan hilang, semua akhirnya sama.
+function setSwitches(values){tech.clock++;for(const k in values)tech.sw[k]=[values[k]?1:0,tech.clock,playerId];applySwitches()}
+function applySwitches(){
+ const on=k=>!!tech.sw[k]?.[0];
+ tech.fuel=on('fuel');tech.gen=on('gen');tech.lever=on('lever');
+ tech.router=tech.lever&&on('router');tech.pc=tech.lever&&on('pc'); // tanpa listrik selalu mati
+}
+const newer=(a,b)=>!!a&&(!b||a[1]>b[1]||(a[1]===b[1]&&String(a[2])>String(b[2])));
+function mergeSwitches(remote){
+ let stale=false;
+ for(const k of SW){
+  const r=Array.isArray(remote?.[k])?remote[k]:null,mine=tech.sw[k];
+  if(newer(r,mine)){tech.sw[k]=r;tech.clock=Math.max(tech.clock,Number(r[1])||0)}
+  else if(newer(mine,r))stale=true;
+ }
+ applySwitches();return stale;
+}
+let lastReply=0;
+function replyTech(){const t=performance.now();if(t-lastReply<400)return;lastReply=t;sendTech()}
+function remoteNotice(old,who){
+ if(!tech.pc&&pcOpen)closePc(); // komputer dimatikan pemain lain: tutup layarnya di sini juga
+ if(genOpen&&tech.gen)closeGen();
+ const msg=!old.lever&&tech.lever?'menyalakan listrik':old.lever&&!tech.lever?'mematikan tuas listrik':!old.gen&&tech.gen?'menyalakan generator':!old.fuel&&tech.fuel?'mengisi bensin generator':old.router&&!tech.router?'mematikan router':!old.router&&tech.router?'menyalakan router':old.pc&&!tech.pc?'mematikan komputer':!old.pc&&tech.pc?'menyalakan komputer':'';
+ if(msg)showMessage(who+' '+msg+'.');
+}
+// HP yang layarnya sedang tidak aktif tetap mengirim keadaan
+setInterval(()=>{if(started&&document.hidden)sendTech()},1000);
 const genStage=()=>tech.gen?2:tech.fuel?1:0;
 const southZ=()=>cellPos(1,1).z-CELL/2+CELL*3; // permukaan dinding selatan ruang spawn
 const genPoint=()=>({x:cellPos(1,1).x+5.4,z:southZ()-.55});
 const leverPoint=()=>({x:cellPos(1,1).x+3,z:southZ()-.15});
 let genParts=null;
 
-function endLive(){if(!anyLive())return;tech.ep++;tech.viewers=0;addLive('SISTEM','Livestream terputus.',true)}
+function endLive(){if(!slots().some(p=>p.liveEp===tech.ep))return;tech.ep++;tech.viewers=0;addLive('SISTEM','Livestream terputus.',true)}
 function toggleRouter(){
- if(tech.router){endLive();setSwitch('router',false);showMessage('Router mati. NO CONNECTION.')}
- else{if(!tech.lever)return showMessage('Listrik mati. Nyalakan tuas listrik dulu.');setSwitch('router',true);showMessage('Router menyala.')}
+ if(tech.router){endLive();setSwitches({router:false});showMessage('Router mati. NO CONNECTION.')}
+ else{if(!tech.lever)return showMessage('Listrik mati. Nyalakan tuas listrik dulu.');setSwitches({router:true});showMessage('Router menyala.')}
  sendTech();refreshTech();
 }
 function turnOffPc(){
  if(anyLive())return showMessage('Livestream masih berjalan. Hentikan Livestream di komputer dulu.');
- setSwitch('pc',false);closePc();showMessage('Komputer dimatikan.');sendTech();refreshTech();
+ setSwitches({pc:false});closePc();showMessage('Komputer dimatikan.');sendTech();refreshTech();
 }
 function useGenerator(){
+ if(waitingHost())return;
  if(tech.gen)return showMessage(tech.lever?'Generator menyala. Listrik sudah mengalir.':'Generator menyala. Tarik tuas listrik.');
  if(!tech.fuel){
   if(!tech.gear.has('bensin'))return showMessage('Generator kosong. Ambil bensin di meja persiapan.');
-  setSwitch('fuel',true);tech.gear.delete('bensin');const it=gearItems.find(o=>o.key==='bensin');if(it)paintLabel(it);
+  setSwitches({fuel:true});tech.gear.delete('bensin');const it=gearItems.find(o=>o.key==='bensin');if(it)paintLabel(it);
   showMessage('Bensin sudah diisi. Sekarang nyalakan generator.');sendTech();paintPower();return;
  }
  openGen();
 }
 function toggleLever(){
+ if(waitingHost())return;
  if(tech.lever){
-  endLive();setSwitch('lever',false);setSwitch('router',false);setSwitch('pc',false);closePc();showMessage('Tuas OFF. Router dan komputer mati.');
+  endLive();setSwitches({lever:false,router:false,pc:false});closePc();showMessage('Tuas OFF. Router dan komputer mati.');
  }else{
   if(!tech.gen)return showMessage(tech.fuel?'Tuas belum bisa ON. Nyalakan generator dulu.':'Tuas belum bisa ON. Isi bensin dan nyalakan generator dulu.');
-  setSwitch('lever',true);showMessage('Listrik menyala. Router dan komputer bisa dinyalakan.');
+  setSwitches({lever:true,router:false,pc:false});showMessage('Listrik menyala. Router dan komputer bisa dinyalakan.');
  }
  sendTech();refreshTech();
 }
@@ -2584,7 +2612,7 @@ function genStop(){
  if(Math.abs(genPos-genGoal)<=TOL){
   genHits++;genDots();msg.style.color='#5dffa0';msg.textContent=`PAS! ${genHits}/3`;
   genTimer=setTimeout(()=>{
-   if(genHits>=3){setSwitch('gen',true);sendTech();refreshTech();genDone();return}
+   if(genHits>=3){setSwitches({fuel:true,gen:true});sendTech();refreshTech();genDone();return}
    msg.textContent='';newTarget();genPause=false;
   },650);
  }else{
@@ -2597,6 +2625,89 @@ genEl('genClose').onclick=e=>{e.stopPropagation();closeGen()};
 for(const ev of ['pointerdown','pointermove','pointerup','touchstart','touchmove','mousedown','click'])genView.addEventListener(ev,e=>e.stopPropagation());
 addEventListener('keydown',e=>{if(!genOpen)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)genStop()}else if(e.code==='Escape')closeGen();e.stopImmediatePropagation()},true);
 
+// --- efek petir / setrum ---
+const cableRuns=mat=>mat.userData.runs||[];
+const arcGeo=new THREE.BoxGeometry(1,1,1),arcDummy=new THREE.Object3D(),arcUp=new THREE.Vector3(0,1,0);
+function makeArcs(runs,center){
+ const lengths=runs.map(([a,b])=>a.distanceTo(b)),total=lengths.reduce((a,b)=>a+b,0),bursts=Math.ceil(total*1.5),STEPS=5,max=bursts*(STEPS+1);
+ const group=new THREE.Group();group.userData.center=center;
+ const layer=(color,opacity)=>{const m=new THREE.InstancedMesh(arcGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),max);m.frustumCulled=false;group.add(m);return m};
+ const core=layer(0xe8f6ff,1),glow=layer(0x2f7dff,.38);propGroup.add(group);
+ let last=0,n=0;
+ const seg=(a,b)=>{
+  const d=b.clone().sub(a),len=d.length();if(len<.001||n>=max)return;
+  arcDummy.position.copy(a).addScaledVector(d,.5);arcDummy.quaternion.setFromUnitVectors(arcUp,d.divideScalar(len));
+  arcDummy.scale.set(.009,len,.009);arcDummy.updateMatrix();core.setMatrixAt(n,arcDummy.matrix);
+  arcDummy.scale.set(.036,len,.036);arcDummy.updateMatrix();glow.setMatrixAt(n,arcDummy.matrix);n++;
+ };
+ const jitter=r=>new THREE.Vector3((Math.random()-.5)*r,(Math.random()-.5)*r,(Math.random()-.5)*r);
+ return {group,setOn(v){core.visible=glow.visible=v},update(now){
+  if(!group.visible||!core.visible||now-last<60)return;last=now;n=0;
+  for(let i=0;i<bursts;i++){
+   if(Math.random()<.3)continue; // berkedip
+   let t=Math.random()*total,k=0;while(k<runs.length-1&&t>lengths[k])t-=lengths[k++];
+   const [a,b]=runs[k],dir=b.clone().sub(a).normalize(),span=Math.min(lengths[k],.22+Math.random()*.4),from=Math.max(0,Math.min(lengths[k]-span,t-span/2));
+   let prev=a.clone().addScaledVector(dir,from);const fork=1+Math.floor(Math.random()*(STEPS-1));
+   for(let j=1;j<=STEPS;j++){
+    const next=a.clone().addScaledVector(dir,from+span*j/STEPS);if(j<STEPS)next.add(jitter(.2));
+    seg(prev,next);if(j===fork)seg(next,next.clone().add(jitter(.34)));prev=next;
+   }
+  }
+  core.count=glow.count=n;core.instanceMatrix.needsUpdate=glow.instanceMatrix.needsUpdate=true;
+ }};
+}
+
+// --- pembatas selama host belum memulai: medan energi di tiap lorong keluar spawn ---
+function waitingHost(){return online&&onlineRoom?.status==='waiting'}
+function spawnEdge(){const s=cellPos(1,1);return {x:s.x-CELL/2+CELL*3,z:s.z-CELL/2+CELL*3}}
+let barrierFx=null;
+function barrierTexture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function buildBarrier(){
+ const key=roomCode+'|'+grid.map(r=>r.join('')).join('');
+ if(spawnBarrier&&spawnBarrier.userData.key===key)return; // sudah ada: jangan dibuat ulang tiap sinkron
+ clearBarrier();spawnBarrier=new THREE.Group();spawnBarrier.userData.key=key;barrierFx={fields:[],arcs:[]};
+ const e=spawnEdge(),H=3.3,W=CELL;
+ const field=barrierTexture(128,128,g=>{ // pola heksagon yang bergulir
+  g.strokeStyle='rgba(90,200,255,.75)';g.lineWidth=2.5;
+  const hex=(x,y,r)=>{g.beginPath();for(let i=0;i<7;i++){const a=i*Math.PI/3;g[i?'lineTo':'moveTo'](x+Math.cos(a)*r,y+Math.sin(a)*r)}g.stroke()};
+  const dx=64,dy=128/3;for(let i=0;i<=2;i++)for(let j=-1;j<=3;j++)hex(i*dx,j*dy+(i%2)*dy/2,dy*.98/Math.sqrt(3)*1.1);
+ });
+ field.wrapS=field.wrapT=THREE.RepeatWrapping;field.repeat.set(2,2);
+ const sign=barrierTexture(512,192,g=>{
+  g.fillStyle='rgba(3,14,30,.88)';g.fillRect(0,0,512,192);g.strokeStyle='#5ac8ff';g.lineWidth=8;g.strokeRect(6,6,500,180);
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='900 62px system-ui';g.fillText('🔒 TERKUNCI',256,66,470);
+  g.fillStyle='#8fdcff';g.font='800 36px system-ui';g.fillText('Menunggu host memulai…',256,137,470);
+ });
+ const glowMat=o=>new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,...o});
+ const solid=(geo,color,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,fog:false}));m.position.set(x,y,z);return m};
+ const gates=[];
+ for(let i=1;i<=3;i++){const c=cellPos(i,i);if(grid[i][4]===0)gates.push({x:e.x-.08,z:c.z,rot:-Math.PI/2});if(grid[4][i]===0)gates.push({x:c.x,z:e.z-.08,rot:Math.PI})}
+ for(const gate of gates){
+  const g=new THREE.Group();g.position.set(gate.x,0,gate.z);g.rotation.y=gate.rot;spawnBarrier.add(g);
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(W,H),glowMat({map:field,opacity:.55}));wall.position.y=H/2;g.add(wall);
+  const tint=new THREE.Mesh(new THREE.PlaneGeometry(W,H),glowMat({color:0x1668c8,opacity:.2}));tint.position.y=H/2;g.add(tint);
+  const scan=new THREE.Mesh(new THREE.PlaneGeometry(W,.14),glowMat({color:0x9fe4ff,opacity:.7}));scan.position.z=.01;g.add(scan);
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.64),new THREE.MeshBasicMaterial({map:sign,transparent:true,fog:false}));plate.position.set(0,1.7,.04);g.add(plate);
+  for(const x of [-W/2+.08,W/2-.08]){ // tiang pemancar
+   g.add(solid(new THREE.BoxGeometry(.16,H,.16),0x1b2635,x,H/2,0),solid(new THREE.BoxGeometry(.05,H-.3,.18),0x5ac8ff,x,H/2,0));
+   for(const y of [.1,H-.1])g.add(solid(new THREE.BoxGeometry(.28,.2,.28),0x39475c,x,y,0));
+  }
+  for(const y of [.04,H-.04])g.add(solid(new THREE.BoxGeometry(W-.2,.05,.1),0x8fdcff,0,y,0));
+  barrierFx.fields.push({scan,tint,H});
+ }
+ barrierFx.tex=field;world.add(spawnBarrier);
+ // petir di sekeliling bingkai tiap gerbang
+ spawnBarrier.updateMatrixWorld(true);
+ const runs=[];for(const g of spawnBarrier.children){const P=(x,y)=>g.localToWorld(new THREE.Vector3(x,y,.06)),a=W/2-.1;runs.push([P(-a,.08),P(-a,H-.08)],[P(a,.08),P(a,H-.08)],[P(-a,.08),P(a,.08)],[P(-a,H-.08),P(a,H-.08)])}
+ if(runs.length){const arcs=makeArcs(runs,new THREE.Vector3());spawnBarrier.add(arcs.group);barrierFx.arcs.push(arcs)}
+}
+function animateBarrier(now){
+ if(!spawnBarrier||!barrierFx)return;
+ barrierFx.tex.offset.y=(now*.00012)%1;
+ for(const f of barrierFx.fields){f.scan.position.y=(now*.0011)%f.H;f.tint.material.opacity=.17+Math.sin(now*.004)*.07}
+ for(const a of barrierFx.arcs)a.update(now);
+}
+
 // --- model 3D generator, tuas, dan kabel ---
 function signPlate(w,h){const t=canvasTex(384,128),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t.t}));m.rotation.y=Math.PI;return {t,m}}
 function paintPlate(p,title,sub,color){const {g,t}=p.t;g.fillStyle='#07101b';g.fillRect(0,0,384,128);g.strokeStyle=color;g.lineWidth=7;g.strokeRect(4,4,376,120);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='900 40px system-ui';g.fillText(title,192,43,360);g.fillStyle=color;g.font='800 31px system-ui';g.fillText(sub,192,93,360);t.needsUpdate=true}
@@ -2606,6 +2717,7 @@ function cable(points,mat){
   const d=v[i].clone().sub(v[i-1]),m=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,d.length(),6),mat);
   m.position.copy(v[i-1]).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());propGroup.add(m);
   const j=new THREE.Mesh(ball(.036,6,6),mat);j.position.copy(v[i]);propGroup.add(j);
+   (mat.userData.runs||(mat.userData.runs=[])).push([v[i-1],v[i]]);
  }
 }
 function buildPower(s,h){
@@ -2636,25 +2748,29 @@ function buildPower(s,h){
  cable([[gp.x-.6,.42,gp.z+.12],[gp.x-.85,.05,gp.z+.12],[gp.x-.85,.05,zc],[lp.x+.14,.05,zc],[lp.x+.14,.98,zc]],cabGen);
  cable([[lp.x-.26,1.45,zc],[lp.x-.6,1.45,zc],[lp.x-.6,top,zc],[xc,top,zc],[xc,top,rz+.42],[xc,2.05,rz+.42],[xc+.03,2.05,rz+.28]],cabOut); // router
  cable([[xc,top,dz],[xc,.06,dz],[xc+.55,.06,dz],[wx+.46,.06,dz-1],[wx+.46,.27,dz-1]],cabOut); // komputer
- genParts={gen,genLed,handle,leverLed,genSign,leverSign,cabGen,cabOut,x:gp.x};
+ const at=new THREE.Vector3(lp.x,0,lp.z),arcGen=makeArcs(cableRuns(cabGen),at),arcOut=makeArcs(cableRuns(cabOut),at);
+ genParts={gen,genLed,handle,leverLed,genSign,leverSign,cabGen,cabOut,arcGen,arcOut,x:gp.x};
  paintPower();
 }
 function paintPower(){
  if(!genParts)return;const p=genParts;
  p.genLed.color.setHex(tech.gen?0x32ff7a:tech.fuel?0xffc21a:0xff2a1a);p.leverLed.color.setHex(tech.lever?0x32ff7a:0xff2a1a);
- p.cabGen.color.setHex(tech.gen?0xe08a10:0x17191d);p.cabOut.color.setHex(tech.lever?0xe08a10:0x17191d);
+ p.cabGen.color.setHex(tech.gen?0x1d2b45:0x17191d);p.cabOut.color.setHex(tech.lever?0x1d2b45:0x17191d);
+ p.arcGen.setOn(tech.gen);p.arcOut.setOn(tech.lever);
  paintPlate(p.genSign,'GENERATOR',tech.gen?'MENYALA':tech.fuel?'bensin terisi':'butuh bensin',tech.gen?'#4cdd83':tech.fuel?'#ffd36a':'#ff6a5c');
  paintPlate(p.leverSign,'TUAS LISTRIK',tech.lever?'ON':'OFF',tech.lever?'#4cdd83':'#ff6a5c');
 }
 function animatePower(now){
+ animateBarrier(now);
  if(!genParts)return;
+ genParts.arcGen.update(now);genParts.arcOut.update(now);
  genParts.gen.position.x=genParts.x+(tech.gen?Math.sin(now*.09)*.006:0); // getaran mesin
  const goal=tech.lever?-.55:-2.45,h=genParts.handle; // tuas ke atas = ON, ke bawah = OFF
  h.rotation.x+=(goal-h.rotation.x)*.25;
 }
 
 function resetStation(){
- Object.assign(tech,{router:false,pc:false,fuel:false,gen:false,lever:false,ver:{},ep:0,liveEp:-1,viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2});tech.gear.clear();feeds.clear();state.clear();wasDown.clear();closePc();closeGen();
+ Object.assign(tech,{router:false,pc:false,fuel:false,gen:false,lever:false,sw:{},clock:0,ep:0,liveEp:-1,viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2});tech.gear.clear();feeds.clear();state.clear();wasDown.clear();closePc();closeGen();
  for(const [k] of GEAR)document.body.classList.remove('g-'+k);
  for(const id of ['walkiePanel','compassPanel','mapPanel','inventoryPanel','chatPanel'])$(id).style.display='none';
  for(const id of ['hlChat','pcChat']){const el=$(id);el.dataset.sig='';el.replaceChildren()}

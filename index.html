@@ -1848,14 +1848,35 @@ function fitBeams(){ // kerucut berhenti di dinding
  const btn=$('walkieBtn');btn.title='HP';btn.setAttribute('aria-label','HP');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
  const dist=(x,z)=>{const p=cellPos(x,z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z).toFixed(1)+' m'};
  const set=(id,v)=>{const el=$(id);if(el.innerHTML!==v)el.innerHTML=v};
+ // Jarak jalan kaki mengikuti lorong labirin (bukan garis lurus). Pintu terkunci dianggap tembok.
+ const jarakJalur=(x,z)=>{
+  const [sx,sz]=cellFromWorld(camera.position.x,camera.position.z),route=findPath(sx,sz,x,z);
+  if(!route)return 'Terhalang pintu';
+  if(!route.next)return dist(x,z);
+  const n=cellPos(...route.next);
+  return (Math.hypot(camera.position.x-n.x,camera.position.z-n.z)+(route.length-1)*CELL).toFixed(1)+' m';
+ };
+ const jarakPintu=p=>{
+  if(p.unlocked)return jarakJalur(p.x,p.z);
+  const [sx,sz]=cellFromWorld(camera.position.x,camera.position.z);
+  if(Math.abs(sx-p.x)+Math.abs(sz-p.z)<=1)return dist(p.x,p.z);
+  let best=Infinity;
+  for(const [x,z] of [[p.x+1,p.z],[p.x-1,p.z],[p.x,p.z+1],[p.x,p.z-1]]){
+   if(x<0||z<0||x>=N||z>=N||grid[z][x]===1)continue;
+   const r=findPath(sx,sz,x,z);if(!r)continue;
+   const n=r.next&&cellPos(...r.next),m=n?Math.hypot(camera.position.x-n.x,camera.position.z-n.z)+r.length*CELL:parseFloat(dist(x,z))+CELL;
+   best=Math.min(best,m);
+  }
+  return Number.isFinite(best)?best.toFixed(1)+' m':'Terhalang pintu';
+ };
  setInterval(()=>{
   if(!started||panel.style.display==='none'||!panel.style.display)return;
   const d=new Date();set('hpJam',String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
   const sig=$('dangerSignal');set('hpSignalText',(sig.title||'Belum ada sinyal.').replace(/</g,'&lt;'));
   const chase=monsters.filter(m=>!m.eliminated&&m.group.visible&&m.aggroTargetId).length,wait=monsters.filter(m=>m.eliminated).length;
   set('badge-jumlah',chase||'');set('badge-spawn',wait||'');set('hpChasers',$('kpList').innerHTML||'<p>Tidak ada monster yang mengejar dalam jangkauan.</p>');
-  const ex=doors.find(o=>o.exit);if(ex){set('hpExit',dist(ex.x,ex.z));set('hpExitText',ex.unlocked?'Terbuka':'Terkunci (jarak lurus)')}
-  set('hpDrawers',['kuning','biru','merah','hijau'].map(c=>{const o=drawers.find(v=>v.item?.type==='key'&&v.item.color===c);return `<div class="hp-row"><span><b style="background:#${keyColors[c].toString(16).padStart(6,'0')}"></b>${keyLabels[c]}</span><strong>${!o?'—':o.collected||keysOwned.has(c)?'✔ diambil':dist(o.x,o.z)}</strong></div>`}).join(''));
+  const ex=doors.find(o=>o.exit);if(ex){set('hpExit',jarakPintu(ex));set('hpExitText',ex.unlocked?'Terbuka':'Terkunci')}
+  set('hpDrawers',['kuning','biru','merah','hijau'].map(c=>{const o=drawers.find(v=>v.item?.type==='key'&&v.item.color===c);return `<div class="hp-row"><span><b style="background:#${keyColors[c].toString(16).padStart(6,'0')}"></b>${keyLabels[c]}</span><strong>${!o?'—':o.collected||keysOwned.has(c)?'✔ diambil':jarakJalur(o.x,o.z)}</strong></div>`}).join(''));
   updateMonsterRespawnPanel();
  },300);
  show();

@@ -257,7 +257,7 @@ body #walkiePanel{position:absolute;right:12px;top:62px;width:200px!important;he
 .hp{height:100%;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;color:#fff;text-align:center;background:radial-gradient(circle at 50% 30%,#5a1410,#1a0b16 55%,#05060c)}
 .hp-top{display:flex;justify-content:space-between;align-items:center;padding:4px 12px;font-size:9px}.hp-top i{width:46px;height:11px;border-radius:9px;background:#000}
 .hp-home{flex:1;min-height:0;flex-direction:column;justify-content:space-between;padding:4px 6px 10px}
-.hp-logo{margin:auto;font:900 52px Georgia,serif;letter-spacing:.14em;padding-left:.14em;color:#ffe9c4;text-shadow:0 0 16px #ff2b1c,0 3px 0 #5a0703}
+.hp-logo{margin:auto;max-width:100%;overflow-wrap:anywhere;line-height:1.15;font:900 52px Georgia,serif;letter-spacing:.03em;color:#ffe9c4;text-shadow:0 0 16px #ff2b1c,0 3px 0 #5a0703}
 .hp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 2px}
 body .hp-grid button{background:none;border:0;box-shadow:none;padding:0;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:manipulation}
 .hp-grid u{position:relative;text-decoration:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;box-shadow:inset 0 1px #fff5,0 3px 8px #000a}
@@ -342,7 +342,7 @@ body #monsterWarning{z-index:10!important}
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
-<div id="onlinePanel"><div class="intro"><h1>MODE ONLINE</h1><p>Masukkan nickname yang akan terlihat oleh pemain lain.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
+<div id="onlinePanel"><div class="intro"><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.</p></div></div>
 <script type="module">
@@ -1620,6 +1620,7 @@ function startCine(dur,step,done){
  cine=now=>{t0??=now;const t=(now-t0)/1000;if(t>=dur)end();else step(t)};
 }
 function wake(){
+ showName();
  const amb=ambient.intensity,sp=cellPos(1,1);lids(0);camera.rotation.order='YXZ';
  startCine(7,t=>{
   lids(keys(t,[[0,0],[.8,0],[1.7,.38],[2.3,0],[3,.7],[3.5,.06],[4.4,1],[7,1]]));
@@ -1937,6 +1938,16 @@ function aiTick(){
 }
 // detak dari Worker supaya tidak bergantung pada kecepatan gambar
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));let busy=0;w.onmessage=()=>{if(performance.now()-busy<40)return;busy=performance.now();aiTick()}}catch(e){setInterval(aiTick,50)}
+// --- nickname: wajib juga saat offline, tampil di wallpaper HP ---
+function showName(){
+ const logo=$('walkiePanel').querySelector('.hp-logo'),n=nickname||'Pemain';
+ logo.textContent=n;logo.style.fontSize=Math.max(17,Math.min(46,250/n.length))+'px';
+}
+$('offlineMode').onclick=()=>{
+ const n=$('nicknameInput').value.trim();
+ if(n.length<2){$('onlineError').textContent='Tulis nickname minimal 2 karakter.';$('nicknameInput').focus();return}
+ nickname=n;$('onlineError').textContent='';startMazeBgmFromUserAction();$('onlinePanel').style.display='none';startRandomGame();
+};
 // --- pintu ---
 function decorate(d){
  const m=d.mesh,hex=d.exit?0x20d98b:keyColors[d.color],iron=0x3a3d45,both=[-1,1];

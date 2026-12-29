@@ -189,6 +189,21 @@
   @media (max-height:500px){.intro{max-height:92vh;overflow:auto}#start .intro{padding:14px 22px}#start .intro h1{font-size:26px}#start .intro p{margin:7px 0;line-height:1.4}#onlinePanel .intro{padding:14px 20px}#onlinePanel input{padding:8px;margin:4px 0}#onlinePanel .wide{padding:8px;margin:4px 0}}
   #walkiePanel,#compassPanel{padding:14px 16px}
   @media (max-height:500px){#onlinePanel .intro h1{font-size:22px;margin:0}#onlinePanel .intro p{margin:4px 0!important;min-height:0}#onlinePanel button{padding:7px}#onlinePanel input{padding:6px;margin:3px 0}#onlinePanel .intro{max-height:96vh}#onlinePanel{padding:6px}}
+#genView{display:none;position:fixed;z-index:60;inset:0;background:#02050ae8;align-items:center;justify-content:center;padding:14px;touch-action:none;user-select:none;-webkit-user-select:none;color:#eaf2ff;font-family:system-ui,sans-serif;text-align:center}
+#genView .gbox{width:min(560px,94vw);max-height:96vh;overflow:auto;background:#0b1421;border:2px solid #b08a3a;border-radius:16px;padding:14px 18px}
+#genView h3{margin:0 0 4px;color:#ffd36a;font-size:18px}
+#genView p{margin:4px 0;font-size:12px;color:#9fb1c8}
+#genDots{display:flex;justify-content:center;gap:10px;margin:8px 0}
+#genDots i{width:18px;height:18px;border-radius:50%;border:2px solid #b08a3a}
+#genDots i.ok{background:#32ff7a;border-color:#32ff7a}
+#genBar{position:relative;height:54px;background:#05080e;border:2px solid #35465e;border-radius:8px;overflow:hidden;margin:8px 0}
+#genZone{position:absolute;top:0;bottom:0;background:#32ff7a33}
+#genTarget,#genNeedle{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px}
+#genTarget{background:#32ff7a}
+#genNeedle{background:#fff;box-shadow:0 0 8px #fff}
+#genMsg{min-height:18px;font-weight:800;font-size:14px}
+#genStop,#genClose{touch-action:none;border-radius:10px;border:2px solid #b08a3a;font-weight:900;cursor:pointer;margin:6px 5px 0;padding:11px 20px;background:#17120a;color:#f1dfb4}
+#genStop{min-width:190px;background:#8c1d18;color:#fff;font-size:17px}
 </style>
 <style id="tambahan">
 .lid{position:fixed;left:-20%;width:140%;height:62%;background:#000;z-index:8;pointer-events:none;transform:translateY(-105%)}
@@ -832,6 +847,12 @@ function rebuild(){
  // Keep the spawn and exit cells open even if a room layout touched their vicinity.
  grid[1][1]=0;grid[N-2][N-2]=0;
  for(let z=1;z<=3;z++)for(let x=1;x<=3;x++)grid[z][x]=0; // ruang spawn
+ // dinding selatan untuk generator & tuas listrik: ditutup hanya jika semua lorong tetap terhubung
+ for(const x of [2,3]){
+  if(grid[4][x])continue;
+  const reach=()=>{const q=[[1,1]],seen=new Set(['1,1']);for(let i=0;i<q.length;i++){const [a,b]=q[i];for(const [c,d] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]])if(grid[d]?.[c]===0&&!seen.has(c+','+d)){seen.add(c+','+d);q.push([c,d])}}return seen.size};
+  const before=reach();grid[4][x]=1;if(reach()<before-1)grid[4][x]=0;
+ }
  // Rebuild all wall meshes after creating the rooms and their connected entrances.
  wallGroup.clear();
  grid[N-2][N-1]=0; // celah pintu keluar di dinding terluar
@@ -927,7 +948,7 @@ function drawerDistance(d){let p=cellPos(d.x,d.z);return Math.hypot(camera.posit
 function showMessage(t){let el=document.getElementById('message');el.textContent=t;el.style.display='block';clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.display='none',2600)}
 function interact(){
  if(!nearest)return;
- if(['item','pc','router'].includes(nearest.kind))return techInteract(nearest);
+ if(['item','pc','pcoff','router','gen','lever'].includes(nearest.kind))return techInteract(nearest);
  if(nearest.kind==='drawer'){
   const d=nearest.data;
   if(!d.opened){d.opened=true;d.wasOpened=true;d.front.position.z-=.55;openedDrawer=d;
@@ -1632,7 +1653,7 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   const inSafeLight=playerInSafeLightAt(camera.position.x,camera.position.z);const warning=!inSafeLight&&monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(playerId));document.getElementById('monsterWarning').style.display=warning?'block':'none';
   const actions=document.getElementById('interactionActions');
   const actionSignature=nearby.map(o=>o.kind+':'+o.data.x+':'+o.data.z+':'+(o.data.opened?'o':'c')).sort().join('|');
-  const labels={drawer:o=>o.opened?'📥 TUTUP LACI':'🗄️ BUKA LACI',door:()=> '🔓 BUKA PINTU',lamp:()=> '💡 NYALAKAN LAMPU',chest:()=> '🎁 LOOTING',item:o=>'🖐️ AMBIL '+o.name,pc:o=>o.opened?'🖥️ BUKA KOMPUTER':'🖥️ NYALAKAN KOMPUTER',router:()=> '📶 NYALAKAN ROUTER'};
+  const labels={drawer:o=>o.opened?'📥 TUTUP LACI':'🗄️ BUKA LACI',door:()=> '🔓 BUKA PINTU',lamp:()=> '💡 NYALAKAN LAMPU',chest:()=> '🎁 LOOTING',item:o=>'🖐️ AMBIL '+o.name,pc:o=>o.opened?'🖥️ BUKA KOMPUTER':'🖥️ NYALAKAN KOMPUTER',router:o=>o.opened?'📴 MATIKAN ROUTER':'📶 NYALAKAN ROUTER',pcoff:()=> '⏻ MATIKAN KOMPUTER',gen:()=> ['⛽ ISI BENSIN','⚙️ NYALAKAN GENERATOR','⚙️ CEK GENERATOR'][genStage()],lever:o=>o.opened?'⚡ TUAS LISTRIK: OFF':'⚡ TUAS LISTRIK: ON'};
   if(actions.dataset.signature!==actionSignature){actions.replaceChildren();actions.dataset.signature=actionSignature;nearby.sort((a,b)=>a.dist-b.dist).forEach(o=>{const b=document.createElement('button');b.textContent=labels[o.kind](o.data);b.style.pointerEvents='auto';b.onclick=e=>{e.preventDefault();e.stopPropagation();nearest=o;interact()};actions.appendChild(b)})}
   let ib=document.getElementById('interactBtn');ib.style.display='none';
   let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){escapeCine(exit,()=>{if(online){writeRoom({status:'finished'}).then(()=>roomChannel?.send({type:'broadcast',event:'state',payload:{won:true}}));showSharedWin()}else{document.getElementById('finishText').textContent='🏆 MAP '+mapNo+' / 100 selesai. Tekan tombol untuk memilih map acak baru.';document.getElementById('finish').style.display='flex';}});}
@@ -2032,8 +2053,8 @@ drawMap=function(){
 };
 
 // ===== STASIUN SPAWN: perlengkapan, komputer 3 layar, router, livestream =====
-const GEAR=[['putih','SENTER PUTIH'],['kuning','SENTER KUNING'],['kompas','GHOSTMETER'],['peta','PETA'],['ransel','RANSEL'],['hp','HP'],['ht','RADIO PESAN'],['kamera','KAMERA LIVE']];
-const tech={router:false,pc:false,ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2};
+const GEAR=[['putih','SENTER PUTIH'],['kuning','SENTER KUNING'],['kompas','GHOSTMETER'],['peta','PETA'],['ransel','RANSEL'],['hp','HP'],['ht','RADIO PESAN'],['kamera','KAMERA LIVE'],['bensin','BENSIN']];
+const tech={router:false,pc:false,fuel:false,gen:false,lever:false,ver:{},ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2};
 let furniture=[],gearItems=[],pcScreens=[],routerLed=null,selfAv=null,pcOpen=false,pcBig=null;
 const feeds=new Map();
 const hasLight=set=>set.has('putih')||set.has('kuning');
@@ -2047,6 +2068,7 @@ const itemGeo={
  ransel:merge([[box(.3,.34,.17),0x4b5234,[0,.17,0]],[box(.22,.16,.07),0x3a4028,[0,.12,.115]],[box(.3,.06,.19),0x626b45,[0,.33,0]],[box(.035,.3,.02),0x17120f,[-.08,.18,.155]],[box(.035,.3,.02),0x17120f,[.08,.18,.155]],[new THREE.TorusGeometry(.055,.012,5,10,Math.PI),0x17120f,[0,.36,0]]]),
  hp:merge([[box(.15,.022,.28),0x141518,[0,.012,0]],[box(.128,.006,.24),0x8c1d18,[0,.026,0]],[box(.05,.004,.05),0xffe9c4,[0,.03,-.03]]]),
  ht:merge([[box(.11,.26,.065),0x22262d,[0,.13,0]],[box(.075,.06,.012),0x8dffb0,[0,.18,.036]],[box(.075,.07,.012),0x0b0d10,[0,.085,.036]],[cyl(.012,.014,.17,6),0x111111,[-.03,.34,0]],[cyl(.018,.018,.035,8),0xc0392b,[.03,.275,0]]]),
+ bensin:merge([[box(.2,.24,.11),0xc4251b,[0,.12,0]],[box(.14,.14,.116),0x9c1a12,[0,.11,0]],[box(.11,.025,.04),0x7d130d,[-.02,.285,0]],[box(.025,.05,.04),0x7d130d,[-.065,.255,0]],[box(.025,.05,.04),0x7d130d,[.025,.255,0]],[cyl(.022,.022,.07,8),0x222222,[.075,.27,0],[0,0,-.6]]]),
  kamera:merge([[box(.26,.16,.13),0x2b2f36,[0,.08,0]],[box(.09,.05,.09),0x3d434c,[-.04,.185,0]],[cyl(.055,.062,.09,12),0x111317,[.02,.08,.1],[PI2,0,0]],[cyl(.036,.036,.01,12),0x1b4f8a,[.02,.08,.15],[PI2,0,0]],[ball(.014,6,6),0xff2a1a,[.095,.135,.07]]])
 };
 function canvasTex(w,h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return {cv,g:cv.getContext('2d'),t}}
@@ -2063,11 +2085,11 @@ const legs=(w,d,h,c)=>[-1,1].flatMap(a=>[-1,1].map(b=>[box(.08,h,.08),c,[a*(w/2-
 function buildStation(){
  const s=cellPos(1,1),h=CELL/2;furniture=[];gearItems=[];pcScreens=[];
  // --- meja perlengkapan di dinding utara ---
- const tw=5,td=.72,tx=s.x+4.2,tz=s.z-h+td/2+.04;
+ const tw=5.6,td=.72,tx=s.x+4.2,tz=s.z-h+td/2+.04;
  propGroup.add(mk(merge([[box(tw,.07,td),0xc89a6e,[0,.82,0]],[box(tw-.2,.12,td-.14),0x8a6448,[0,.73,0]],...legs(tw,td,.8,0x8a6448),[box(tw-.3,.012,td-.12),0x6e1f1f,[0,.861,0]]]),woodMat,tx,0,tz));
  furniture.push({x0:tx-tw/2,x1:tx+tw/2,z0:tz-td/2,z1:tz+td/2});
  GEAR.forEach(([key,name],i)=>{
-  const x=tx-tw/2+.34+i*((tw-.68)/7),mesh=mk(itemGeo[key],itemMat,x,.87,tz+.06);mesh.scale.setScalar(1.15);propGroup.add(mesh);
+  const x=tx-tw/2+.34+i*((tw-.68)/(GEAR.length-1)),mesh=mk(itemGeo[key],itemMat,x,.87,tz+.06);mesh.scale.setScalar(1.15);propGroup.add(mesh);
   const label=canvasTex(256,96),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:label.t,transparent:true}));
   sp.position.set(x,i%2?1.55:1.32,tz);sp.scale.set(.58,.218,1);propGroup.add(sp);
   const it={key,name,label,mesh,x:'gear'+i,z:0,px:x,pz:tz};gearItems.push(it);paintLabel(it);
@@ -2097,6 +2119,7 @@ function buildStation(){
  for(let i=0;i<4;i++)router.add(mk(ball(.016,6,6),routerLed,-.14+i*.09,0,.052));
  const rl=canvasTex(256,64);rl.g.fillStyle='#07101b';rl.g.fillRect(0,0,256,64);rl.g.fillStyle='#8cc8ff';rl.g.font='800 34px system-ui';rl.g.textAlign='center';rl.g.textBaseline='middle';rl.g.fillText('📶 ROUTER',128,34);rl.t.needsUpdate=true;
  router.add(mk(new THREE.PlaneGeometry(.5,.125),new THREE.MeshBasicMaterial({map:rl.t}),0,-.24,.01));
+ buildPower(s,h);
  // lampu tengah ruang spawn
  const c=cellPos(2,2),{g,bulb}=makeLamp(c,true);propGroup.add(g);
  wallLamps.push({x:2,z:2,bulb,light:{intensity:13,position:new THREE.Vector3(c.x,2.55,c.z)},powered:true});
@@ -2116,18 +2139,20 @@ const anyLive=()=>slots().some(p=>p.live);
 const stopped=()=>tech.ep>0&&!anyLive();
 
 // ===== sinkronisasi antar pemain =====
-function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,r:tech.router,p:tech.pc,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
+function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,sw:Object.fromEntries(SW.map(k=>[k,tech[k]])),v:tech.ver,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
 function setArm(av,set){av.aR.geometry=hasLight(set)?armTorch:armDown;av.cam.visible=set.has('kamera')}
 function onTech(p){
  if(!p?.id||p.id===playerId)return;
- const before=[tech.router,tech.pc,tech.ep].join();
- tech.router=tech.router||!!p.r;tech.pc=tech.pc||!!p.p;
+ const snap=()=>[...SW.map(k=>tech[k]),tech.ep].join(),before=snap();
+ // tiap saklar punya nomor versi: perubahan terbaru yang dipakai (bisa hidup maupun mati)
+ for(const k of SW){const v=Number(p.v?.[k])||0;if(v>(tech.ver[k]||0)){tech.ver[k]=v;tech[k]=!!p.sw?.[k]}}
+ if(!tech.lever){tech.router=false;tech.pc=false}
  const e=Number(p.e)||0;if(e>tech.ep){tech.ep=e;tech.viewers=0;addLive('SISTEM','Livestream dihentikan.',true)}
  const g=remotePlayers.get(p.id);
  if(g){g.userData.liveEp=Number(p.l);g.userData.gear=new Set(Array.isArray(p.g)?p.g:[]);setArm(g.userData,g.userData.gear)}
- if(mergeDonasi(p.d)||before!==[tech.router,tech.pc,tech.ep].join())refreshTech();
+ if(mergeDonasi(p.d)||before!==snap())refreshTech();
 }
-function refreshTech(){if(routerLed)routerLed.color.setHex(tech.router?0x32ff7a:0xff2a1a);paintScreens();renderPc();renderHpLive()}
+function refreshTech(){if(routerLed)routerLed.color.setHex(tech.router?0x32ff7a:0xff2a1a);paintPower();paintScreens();renderPc();renderHpLive()}
 function addAvatarExtras(av,parent){const cam=mk(itemGeo.kamera,itemMat,0,1.27,-.2);cam.rotation.y=Math.PI;cam.scale.setScalar(.8);cam.visible=false;parent.add(cam);av.cam=cam;av.aR.geometry=armDown}
 const stationRemote=createRemote;createRemote=function(id,name){const g=stationRemote(id,name);addAvatarExtras(g.userData,g);return g};
 
@@ -2442,14 +2467,24 @@ function techNearby(){
  const pc=deskPoint(),dp=Math.hypot(Math.max(0,camera.position.x-pc.x),Math.max(0,Math.abs(camera.position.z-pc.z)-1));
  if(dp<1.7)out.push({kind:'pc',data:{x:'pc',z:0,opened:tech.pc},dist:dp+.3});
  const r=routerPoint(),dr=flatDist(r.x,r.z);
- if(!tech.router&&dr<2.3)out.push({kind:'router',data:{x:'router',z:0},dist:dr});
+ if(dr<2.3)out.push({kind:'router',data:{x:'router',z:0,opened:tech.router},dist:dr});
+ if(tech.pc&&dp<1.7)out.push({kind:'pcoff',data:{x:'pcoff',z:0},dist:dp+.35});
+ const gp=genPoint(),dg=flatDist(gp.x,gp.z);
+ if(dg<2.3)out.push({kind:'gen',data:{x:'gen'+genStage(),z:0},dist:dg});
+ const lp=leverPoint(),dl=flatDist(lp.x,lp.z);
+ if(dl<2.1)out.push({kind:'lever',data:{x:'lever',z:0,opened:tech.lever},dist:dl});
  return out;
 }
 function techInteract(o){
  if(o.kind==='item'){if(flatDist(o.data.px,o.data.pz)<2.4)takeGear(o.data.key);return}
- if(o.kind==='router'){const r=routerPoint();if(tech.router||flatDist(r.x,r.z)>2.6)return;tech.router=true;showMessage('Router menyala.');sendTech();refreshTech();return}
+ if(o.kind==='router'){const r=routerPoint();if(flatDist(r.x,r.z)>2.6)return;toggleRouter();return}
+ if(o.kind==='gen'){const g=genPoint();if(flatDist(g.x,g.z)<2.6)useGenerator();return}
+ if(o.kind==='lever'){const l=leverPoint();if(flatDist(l.x,l.z)<2.4)toggleLever();return}
  const pc=deskPoint();if(flatDist(pc.x,pc.z)>3.2)return;
- if(!tech.pc){tech.pc=true;showMessage(tech.router?'Komputer menyala.':'Komputer menyala… NO CONNECTION.');sendTech();refreshTech();return}
+ if(o.kind==='pcoff'){turnOffPc();return}
+ if(!tech.pc){
+  if(!tech.lever)return showMessage('Listrik mati. Nyalakan tuas listrik dulu.');
+  setSwitch('pc',true);showMessage(tech.router?'Komputer menyala.':'Komputer menyala… NO CONNECTION.');sendTech();refreshTech();return}
  openPc();
 }
 const thought=document.createElement('div');thought.id='thought';document.body.appendChild(thought);
@@ -2460,6 +2495,8 @@ let lastHeart=0,lastSim=0,lastFeed=0,lastUi=0,feedTurn=0;
 function techFrame(now){
  if(!started)return false;
  if(pcOpen&&(won||cine))closePc();
+ if(genOpen&&(won||cine))closeGen();
+ animatePower(now);
  const busy=cine||welcomeActive||welcomePending||welcomeTransition;
  if(!busy&&!won){
   if(!tech.hinted){tech.hinted=true;showMessage('Ambil perlengkapanmu di meja sebelum menjelajah.')}
@@ -2474,10 +2511,150 @@ function techFrame(now){
   lastFeed=now;const live=slots().filter(s=>s.live);
   if(live.length){const s=live[feedTurn++%live.length],big=pcOpen&&(pcBig===s.id||live.length===1);renderFeed(s,big?480:256,big?270:144);paintScreens();renderPc();renderHpLive()}
  }
- return pcOpen;
+ return pcOpen||genOpen;
 }
+// ===== LISTRIK: bensin → generator → tuas → router & komputer =====
+const SW=['router','pc','fuel','gen','lever'];
+function setSwitch(k,v){if(tech[k]===v)return;tech[k]=v;tech.ver[k]=(tech.ver[k]||0)+1}
+const genStage=()=>tech.gen?2:tech.fuel?1:0;
+const southZ=()=>cellPos(1,1).z-CELL/2+CELL*3; // permukaan dinding selatan ruang spawn
+const genPoint=()=>({x:cellPos(1,1).x+5.4,z:southZ()-.55});
+const leverPoint=()=>({x:cellPos(1,1).x+3,z:southZ()-.15});
+let genParts=null;
+
+function endLive(){if(!anyLive())return;tech.ep++;tech.viewers=0;addLive('SISTEM','Livestream terputus.',true)}
+function toggleRouter(){
+ if(tech.router){endLive();setSwitch('router',false);showMessage('Router mati. NO CONNECTION.')}
+ else{if(!tech.lever)return showMessage('Listrik mati. Nyalakan tuas listrik dulu.');setSwitch('router',true);showMessage('Router menyala.')}
+ sendTech();refreshTech();
+}
+function turnOffPc(){
+ if(anyLive())return showMessage('Livestream masih berjalan. Hentikan Livestream di komputer dulu.');
+ setSwitch('pc',false);closePc();showMessage('Komputer dimatikan.');sendTech();refreshTech();
+}
+function useGenerator(){
+ if(tech.gen)return showMessage(tech.lever?'Generator menyala. Listrik sudah mengalir.':'Generator menyala. Tarik tuas listrik.');
+ if(!tech.fuel){
+  if(!tech.gear.has('bensin'))return showMessage('Generator kosong. Ambil bensin di meja persiapan.');
+  setSwitch('fuel',true);tech.gear.delete('bensin');const it=gearItems.find(o=>o.key==='bensin');if(it)paintLabel(it);
+  showMessage('Bensin sudah diisi. Sekarang nyalakan generator.');sendTech();paintPower();return;
+ }
+ openGen();
+}
+function toggleLever(){
+ if(tech.lever){
+  endLive();setSwitch('lever',false);setSwitch('router',false);setSwitch('pc',false);closePc();showMessage('Tuas OFF. Router dan komputer mati.');
+ }else{
+  if(!tech.gen)return showMessage(tech.fuel?'Tuas belum bisa ON. Nyalakan generator dulu.':'Tuas belum bisa ON. Isi bensin dan nyalakan generator dulu.');
+  setSwitch('lever',true);showMessage('Listrik menyala. Router dan komputer bisa dinyalakan.');
+ }
+ sendTech();refreshTech();
+}
+
+// --- minigame menyalakan generator: hentikan garis tepat di garis target 3 kali berturut-turut ---
+const TOL=.035,TRAVEL=[1.6,1.4,1.2]; // toleransi (bagian dari lebar bar), detik sekali lintas
+let genOpen=false,genHits=0,genPos=0,genDir=1,genGoal=.5,genPause=false,genRaf=0,genLast=0,genTimer=0;
+const genView=document.createElement('div');genView.id='genView';
+genView.innerHTML='<div class="gbox"><h3>⚙️ NYALAKAN GENERATOR</h3><p>Tekan STOP saat garis putih tepat di garis hijau. 3 kali berturut-turut. Meleset = ulang dari awal.</p><div id="genDots"><i></i><i></i><i></i></div><div id="genBar"><div id="genZone"></div><div id="genTarget"></div><div id="genNeedle"></div></div><div id="genMsg"></div><button id="genStop">STOP</button><button id="genClose">Tutup</button></div>';
+document.body.appendChild(genView);
+const genEl=id=>genView.querySelector('#'+id);
+function genDots(){[...genEl('genDots').children].forEach((d,i)=>d.classList.toggle('ok',i<genHits))}
+function newTarget(){
+ genGoal=.18+Math.random()*.64;genPos=Math.random()<.5?0:1;genDir=genPos?-1:1;
+ genEl('genTarget').style.left=genGoal*100+'%';genEl('genZone').style.left=(genGoal-TOL)*100+'%';genEl('genZone').style.width=TOL*200+'%';genEl('genNeedle').style.left=genPos*100+'%';
+}
+function genTick(now){
+ if(!genOpen)return;genRaf=requestAnimationFrame(genTick);
+ const dt=Math.min((now-genLast)/1000,.05);genLast=now;
+ if(tech.gen){genDone();return} // pemain lain sudah menyalakan
+ if(genPause)return;
+ genPos+=genDir*dt/TRAVEL[genHits];
+ if(genPos>=1){genPos=1;genDir=-1}else if(genPos<=0){genPos=0;genDir=1}
+ genEl('genNeedle').style.left=genPos*100+'%';
+}
+function openGen(){
+ genOpen=true;genHits=0;genPause=false;genView.style.display='flex';genEl('genMsg').textContent='';genDots();newTarget();
+ releaseStick();releaseLook();for(const k in keysDown)keysDown[k]=false;document.exitPointerLock?.();
+ genLast=performance.now();cancelAnimationFrame(genRaf);genRaf=requestAnimationFrame(genTick);
+}
+function closeGen(){genOpen=false;cancelAnimationFrame(genRaf);clearTimeout(genTimer);genView.style.display='none'}
+function genDone(){closeGen();showMessage('GENERATOR MENYALA! Sekarang tarik tuas listrik.')}
+function genStop(){
+ if(!genOpen||genPause)return;genPause=true;const msg=genEl('genMsg');
+ if(Math.abs(genPos-genGoal)<=TOL){
+  genHits++;genDots();msg.style.color='#5dffa0';msg.textContent=`PAS! ${genHits}/3`;
+  genTimer=setTimeout(()=>{
+   if(genHits>=3){setSwitch('gen',true);sendTech();refreshTech();genDone();return}
+   msg.textContent='';newTarget();genPause=false;
+  },650);
+ }else{
+  msg.style.color='#ff6a5c';msg.textContent='MELESET! Ulang dari awal.';
+  genTimer=setTimeout(()=>{genHits=0;genDots();msg.textContent='';newTarget();genPause=false},1000);
+ }
+}
+genEl('genStop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();genStop()});
+genEl('genClose').onclick=e=>{e.stopPropagation();closeGen()};
+for(const ev of ['pointerdown','pointermove','pointerup','touchstart','touchmove','mousedown','click'])genView.addEventListener(ev,e=>e.stopPropagation());
+addEventListener('keydown',e=>{if(!genOpen)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)genStop()}else if(e.code==='Escape')closeGen();e.stopImmediatePropagation()},true);
+
+// --- model 3D generator, tuas, dan kabel ---
+function signPlate(w,h){const t=canvasTex(384,128),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t.t}));m.rotation.y=Math.PI;return {t,m}}
+function paintPlate(p,title,sub,color){const {g,t}=p.t;g.fillStyle='#07101b';g.fillRect(0,0,384,128);g.strokeStyle=color;g.lineWidth=7;g.strokeRect(4,4,376,120);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='900 40px system-ui';g.fillText(title,192,43,360);g.fillStyle=color;g.font='800 31px system-ui';g.fillText(sub,192,93,360);t.needsUpdate=true}
+function cable(points,mat){
+ const v=points.map(p=>new THREE.Vector3(...p)),up=new THREE.Vector3(0,1,0);
+ for(let i=1;i<v.length;i++){
+  const d=v[i].clone().sub(v[i-1]),m=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,d.length(),6),mat);
+  m.position.copy(v[i-1]).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());propGroup.add(m);
+  const j=new THREE.Mesh(ball(.036,6,6),mat);j.position.copy(v[i]);propGroup.add(j);
+ }
+}
+function buildPower(s,h){
+ const gp=genPoint(),lp=leverPoint(),wz=southZ(),wx=s.x-h;
+ // generator
+ const gen=new THREE.Group();gen.position.set(gp.x,0,gp.z);gen.userData.center=gen.position;propGroup.add(gen);
+ gen.add(mk(merge([
+  [box(1.3,.07,.72),0x22262d,[0,.09,0]],...[-.55,.55].flatMap(x=>[-.28,.28].map(z=>[box(.12,.07,.12),0x111111,[x,.035,z]])),
+  ...[-.62,.62].flatMap(x=>[-.32,.32].map(z=>[box(.05,.9,.05),0x1b1d22,[x,.54,z]])),
+  ...[-.32,.32].map(z=>[box(1.29,.05,.05),0x1b1d22,[0,.99,z]]),...[-.62,.62].map(x=>[box(.05,.05,.69),0x1b1d22,[x,.99,0]]),
+  [box(.62,.42,.5),0x555d69,[-.22,.34,0]],...[0,1,2,3].map(i=>[box(.5,.025,.53),0x333942,[-.22,.22+i*.085,0]]),
+  [box(.42,.46,.5),0xd79b12,[.34,.36,0]],[box(.34,.3,.02),0x15161a,[.34,.37,-.26]],[cyl(.04,.04,.03,10),0x9aa3ae,[.25,.42,-.28],[PI2,0,0]],[cyl(.04,.04,.03,10),0x9aa3ae,[.43,.42,-.28],[PI2,0,0]],
+  [box(1.02,.25,.54),0xc4251b,[0,.76,0]],[cyl(.07,.07,.06,10),0x222222,[-.25,.91,0]],
+  [cyl(.055,.055,.35,10),0x2b2b2b,[-.57,.42,.12],[0,0,PI2]]
+ ]),metalMat));
+ const genLed=new THREE.MeshBasicMaterial({color:0xff2a1a,fog:false}),led=new THREE.Mesh(ball(.028,8,6),genLed);led.position.set(.34,.29,-.28);gen.add(led);
+ const genSign=signPlate(1.2,.4);genSign.m.position.set(gp.x,1.6,wz-.02);propGroup.add(genSign.m);
+ furniture.push({x0:gp.x-.68,x1:gp.x+.68,z0:gp.z-.38,z1:wz});
+ // panel tuas listrik di dinding
+ const panel=mk(merge([[box(.52,.74,.09),0x4a515c,[0,0,0]],[box(.44,.64,.02),0x2a2f37,[0,0,-.052]],[box(.06,.42,.02),0x0b0c10,[0,0,-.066]],...[-.2,.2].flatMap(x=>[-.3,.3].map(y=>[cyl(.018,.018,.02,8),0xc9ced6,[x,y,-.064],[PI2,0,0]])),[box(.44,.06,.015),0xe0a800,[0,.31,-.066]]]),metalMat,lp.x,1.35,wz-.05);propGroup.add(panel);
+ const handle=new THREE.Group();handle.position.set(lp.x,1.35,wz-.12);handle.userData.center=handle.position;propGroup.add(handle);
+ handle.add(mk(merge([[box(.05,.34,.05),0xc9ced6,[0,.17,0]],[cyl(.045,.045,.22,10),0xc4251b,[0,.35,0],[0,0,PI2]]]),metalMat));
+ const leverLed=new THREE.MeshBasicMaterial({color:0xff2a1a,fog:false}),ll=new THREE.Mesh(ball(.03,8,6),leverLed);ll.position.set(lp.x-.16,1.57,wz-.12);propGroup.add(ll);
+ const leverSign=signPlate(.9,.3);leverSign.m.position.set(lp.x,2.08,wz-.02);propGroup.add(leverSign.m);
+ // kabel: generator → tuas → router → komputer
+ const cabGen=new THREE.MeshBasicMaterial({color:0x17191d}),cabOut=new THREE.MeshBasicMaterial({color:0x17191d});
+ const zc=wz-.05,xc=wx+.05,top=2.85,rz=s.z+CELL,dz=s.z+CELL*2;
+ cable([[gp.x-.6,.42,gp.z+.12],[gp.x-.85,.05,gp.z+.12],[gp.x-.85,.05,zc],[lp.x+.14,.05,zc],[lp.x+.14,.98,zc]],cabGen);
+ cable([[lp.x-.26,1.45,zc],[lp.x-.6,1.45,zc],[lp.x-.6,top,zc],[xc,top,zc],[xc,top,rz+.42],[xc,2.05,rz+.42],[xc+.03,2.05,rz+.28]],cabOut); // router
+ cable([[xc,top,dz],[xc,.06,dz],[xc+.55,.06,dz],[wx+.46,.06,dz-1],[wx+.46,.27,dz-1]],cabOut); // komputer
+ genParts={gen,genLed,handle,leverLed,genSign,leverSign,cabGen,cabOut,x:gp.x};
+ paintPower();
+}
+function paintPower(){
+ if(!genParts)return;const p=genParts;
+ p.genLed.color.setHex(tech.gen?0x32ff7a:tech.fuel?0xffc21a:0xff2a1a);p.leverLed.color.setHex(tech.lever?0x32ff7a:0xff2a1a);
+ p.cabGen.color.setHex(tech.gen?0xe08a10:0x17191d);p.cabOut.color.setHex(tech.lever?0xe08a10:0x17191d);
+ paintPlate(p.genSign,'GENERATOR',tech.gen?'MENYALA':tech.fuel?'bensin terisi':'butuh bensin',tech.gen?'#4cdd83':tech.fuel?'#ffd36a':'#ff6a5c');
+ paintPlate(p.leverSign,'TUAS LISTRIK',tech.lever?'ON':'OFF',tech.lever?'#4cdd83':'#ff6a5c');
+}
+function animatePower(now){
+ if(!genParts)return;
+ genParts.gen.position.x=genParts.x+(tech.gen?Math.sin(now*.09)*.006:0); // getaran mesin
+ const goal=tech.lever?-.55:-2.45,h=genParts.handle; // tuas ke atas = ON, ke bawah = OFF
+ h.rotation.x+=(goal-h.rotation.x)*.25;
+}
+
 function resetStation(){
- Object.assign(tech,{router:false,pc:false,ep:0,liveEp:-1,viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2});tech.gear.clear();feeds.clear();state.clear();wasDown.clear();closePc();
+ Object.assign(tech,{router:false,pc:false,fuel:false,gen:false,lever:false,ver:{},ep:0,liveEp:-1,viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false,belanja:0,drainPutih:1,drainKuning:2});tech.gear.clear();feeds.clear();state.clear();wasDown.clear();closePc();closeGen();
  for(const [k] of GEAR)document.body.classList.remove('g-'+k);
  for(const id of ['walkiePanel','compassPanel','mapPanel','inventoryPanel','chatPanel'])$(id).style.display='none';
  for(const id of ['hlChat','pcChat']){const el=$(id);el.dataset.sig='';el.replaceChildren()}

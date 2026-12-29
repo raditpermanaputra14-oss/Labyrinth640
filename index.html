@@ -214,23 +214,47 @@ body #mapPanel{pointer-events:auto;width:min(76vw,610px,calc(100vh - 68px));padd
 body .actions .icon-btn{background:radial-gradient(circle at 40% 30%,#3a2e20,#120d09);border:2px solid #b08d4a;color:#f6e3b4}
 body .actions .icon-btn.active{box-shadow:0 0 12px #ffd36a;border-color:#ffe29a}
 body #compassBtn.monster-alert{background:#5b1018;border-color:#ff3434}
-body #compassPanel{position:absolute;left:auto;right:12px;top:64px;bottom:auto;width:min(310px,calc(100vh - 72px));height:min(310px,calc(100vh - 72px));max-height:none;overflow:hidden;border-radius:50%;padding:34px 40px;border:9px solid #a9833f;outline:2px solid #e9cd86;background:radial-gradient(circle,#2b241a 0 45%,#14100c 70%,#080605);box-shadow:inset 0 0 0 3px #3a2a10,0 12px 34px #000e;text-align:center;color:#f6e9cc;flex-direction:column;align-items:center;justify-content:center;gap:1px;transform:none}
-#compassPanel:before{content:"";position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(#e9cd86 0 1deg,#0000 1deg 15deg);-webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%)}
-#compassPanel:after{content:"DEPAN";position:absolute;top:13px;left:0;right:0;font-size:10px;font-weight:900;color:#ff8b7d}
-body #compassPanel .compass-heading{display:none}
-body #compassPanel .walkie-signal{border:0;padding:0;gap:8px}
-body #compassPanel .walkie-signal-label{font-size:9px;color:#d5bd83}
-body #compassPanel #compassArrowWrap{margin:2px auto;width:96px;height:96px;min-height:96px;flex-shrink:0;border-radius:50%;border:2px solid #b08d4a;background:radial-gradient(#3b3020,#0d0a07);place-items:center;place-content:center}
-body #compassPanel #compassArrow{font-size:0;width:22px;height:80px;background:linear-gradient(#ff4a3d 50%,#e8e2d2 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-body #compassPanel #compassDirection{font-size:12px;font-weight:900}
-body #compassPanel #compassDistance{font-size:17px;font-weight:900;color:#ffd978}
-body #compassPanel #compassStatus{font-size:9px;line-height:1.25;max-width:150px;color:#c9bda0;margin:0}
 body #interactionActions button,body #interactBtn{min-width:168px;min-height:52px;border-radius:30px;font-size:13px;border:2px solid #e2b95c;background:linear-gradient(#4a3418,#1b1208);color:#fff0c9;box-shadow:0 0 0 3px #0009,0 0 14px #e2b95c66;touch-action:manipulation}
 body #interactionActions button:active{transform:scale(.93);background:#8a6224}
 </style>
+<style id="kompas">
+body #compassPanel{position:absolute;right:12px!important;left:auto;top:62px!important;bottom:auto;width:min(300px,calc((100vh - 70px)*.9))!important;height:auto!important;max-height:none!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;outline:0!important;overflow:visible!important}
+#compassPanel:before,#compassPanel:after{content:none!important}
+.kp{position:relative;width:100%;aspect-ratio:300/330;container-type:inline-size;text-align:center;color:#2b1c0c;filter:none}
+.kp svg{position:absolute;inset:0;width:100%;height:100%}.kp .jarum{pointer-events:none}
+.kp .jarum g{transform-origin:150px 175px;transition:transform .15s linear}
+.kp .info{position:absolute;left:25%;right:25%;display:flex;flex-direction:column;align-items:center;line-height:1.3;font-weight:900}
+.kp .atas{top:30%}.kp .bawah{top:64%}
+body #compassPanel .kp #dangerSignal{height:24px}
+body #compassPanel .kp .signal-bars i{background:#0003}
+body #compassPanel .kp [class*=level-] .signal-bars i,body #compassPanel .kp .safe .signal-bars i{box-shadow:none}
+body #compassPanel .kp #dangerSignal.level-1 i:nth-child(-n+1),body #compassPanel .kp #dangerSignal.level-2 i:nth-child(-n+2){background:#8a6400}
+body #compassPanel .kp #dangerSignal.level-3 i:nth-child(-n+3),body #compassPanel .kp #dangerSignal.level-4 i:nth-child(-n+4),body #compassPanel .kp #dangerSignal.level-5 i{background:#b3150c}
+body #compassPanel .kp #dangerSignal.safe i{background:#177a3b}
+body #compassPanel .kp #signalValue{color:#2b1c0c!important;text-shadow:none;font-size:max(10px,3.8cqw)}
+body #compassPanel .kp #chasingCount{font-size:max(10px,4cqw);color:#8c140c;letter-spacing:0}
+body #compassPanel .kp #compassDistance{font:900 max(12px,5cqw) system-ui;color:#2b1c0c;text-shadow:none;margin:0}
+#kpList{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:3px}
+#kpList span{background:#120d09ee;color:#fff;border:2px solid;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:800}
+</style>
+<style id="waspada">
+body #monsterWarning{position:fixed;inset:0!important;top:0!important;left:0!important;width:auto;max-width:none;transform:none!important;animation:none!important;pointer-events:none;z-index:4;text-shadow:none;letter-spacing:0}
+#monsterWarning:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#0000 50%,#c4000088 100%);animation:jantung 1s ease-in-out infinite}
+#monsterWarning .wm{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 44px;white-space:nowrap;text-align:left;background:linear-gradient(90deg,#0000,#2a0000f2 18%,#4a0503f2 50%,#2a0000f2 82%,#0000);animation:wmMasuk .35s cubic-bezier(.2,1.6,.4,1)}
+#monsterWarning .wm:before,#monsterWarning .wm:after{content:"";position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,#0000,#ff3b2f,#0000)}
+#monsterWarning .wm:before{top:0}#monsterWarning .wm:after{bottom:0}
+#monsterWarning svg{width:52px;height:33px;animation:kedip 2.2s infinite}
+#monsterWarning b{display:block;font:900 clamp(22px,4.5vw,34px)/1 Georgia,serif;letter-spacing:.16em;color:#fff0e8;text-shadow:0 0 10px #ff2014,0 3px 0 #6b0000;animation:getar 1s infinite}
+#monsterWarning span{display:block;font:700 13px system-ui;letter-spacing:.12em;color:#ffb4aa}
+@keyframes jantung{0%,40%,100%{opacity:.35}15%{opacity:1}28%{opacity:.55}}
+@keyframes wmMasuk{from{opacity:0;transform:translateX(-50%) scale(1.5)}}
+@keyframes kedip{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}}
+@keyframes getar{0%,100%,30%{transform:none}8%{transform:translate(-3px,1px)}16%{transform:translate(3px,-1px)}22%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){#monsterWarning *,#monsterWarning:before{animation:none!important}}
+</style>
 </head>
 <body>
-<div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning">WASPADA MONSTER MENDEKAT</div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
+<div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
 <div id="hud">
   <div class="topbar">
     <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br>⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></div>
@@ -1543,7 +1567,7 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
  }
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isHost&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
- if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
+ if(now-cullTick>200){cullTick=now;refreshScene();}updateTorch();animateMonsters(now);fx(now,dt);fitBeams();animateHand(now,!!(joyX||joyY||keysDown.w||keysDown.s||keysDown.a||keysDown.d));for(const g of remotePlayers.values())animateAvatar(g,dt);adaptQuality(now);
  renderer.render(scene,camera);
 }
 // ===== TAMBAHAN: cutscene, efek, pintu, monster, peta =====
@@ -1653,6 +1677,53 @@ showMonsterNotice=function(msg,duration=3500){
  el.innerHTML='<span class="ni"></span><div><b></b><small></small></div><i></i>';
  el.querySelector('.ni').textContent=icon;el.querySelector('b').textContent=title;el.querySelector('small').textContent=msg;el.querySelector('i').style.animationDuration=duration+'ms';
 };
+// ===== kompas baru & sorot senter =====
+{
+ const ticks=Array.from({length:48},(_,i)=>`<line x1="150" y1="51" x2="150" y2="${i%4?57:64}" stroke="#4a3418" stroke-width="${i%4?1:2.5}" transform="rotate(${i*7.5} 150 175)"/>`).join('');
+ $('compassPanel').innerHTML=`<div class="kp"><svg viewBox="0 0 300 330" aria-hidden="true"><defs><radialGradient id="kpF"><stop offset=".55" stop-color="#f7ecca"/><stop offset="1" stop-color="#cdb57e"/></radialGradient><linearGradient id="kpB" x2="1" y2="1"><stop stop-color="#ffe9a8"/><stop offset=".45" stop-color="#a87c2c"/><stop offset=".7" stop-color="#e5c270"/><stop offset="1" stop-color="#5d4012"/></linearGradient></defs>
+ <circle cx="150" cy="20" r="16" fill="none" stroke="url(#kpB)" stroke-width="7"/><rect x="134" y="27" width="32" height="14" rx="4" fill="url(#kpB)"/>
+ <circle cx="150" cy="175" r="142" fill="url(#kpB)" stroke="#2b1c08" stroke-width="3"/><circle cx="150" cy="175" r="129" fill="#3a2a10"/><circle cx="150" cy="175" r="125" fill="url(#kpF)"/>${ticks}
+ <path d="M150 70L160 165L250 175L160 185L150 280L140 185L50 175L140 165Z" fill="#8a6a3022"/>
+ <g font-family="Georgia,serif" font-weight="900" font-size="13" text-anchor="middle" fill="#2b1c0c"><text x="150" y="80" fill="#a5160d">DEPAN</text><text x="150" y="284">BELAKANG</text><text x="55" y="180">KIRI</text><text x="242" y="180">KANAN</text></g></svg>
+ <div class="info atas"><div id="dangerSignal"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div id="signalValue" class="signal-caption">NONE</div></div>
+ <div class="info bawah"><div id="chasingCount">MONSTER: 0</div><div id="compassDistance">—</div></div>
+ <svg class="jarum" viewBox="0 0 300 330" aria-hidden="true"><g id="kpNeedles"></g><circle cx="150" cy="175" r="11" fill="url(#kpB)" stroke="#2b1c08" stroke-width="2"/></svg></div><div id="kpList"></div>`;
+ const colors=['#d4170d','#7b2bd6','#0b6fd0','#d96a00','#087f5b','#c01572'],pool=[],NS='http://www.w3.org/2000/svg';
+ const needle=i=>{if(pool[i])return pool[i];const g=document.createElementNS(NS,'g');g.innerHTML='<path d="M150 72L161 175L139 175Z" stroke="#fff" stroke-width="1.5"/><path d="M139 175L161 175L150 232Z" fill="#6d665a"/><circle cx="150" cy="104" r="9" fill="#fff" stroke-width="3"/><text x="150" y="108" text-anchor="middle" font-size="11" font-weight="900" fill="#111"></text>';$('kpNeedles').appendChild(g);return pool[i]={g,a:0}};
+ const set=(i,deg,col,label)=>{const n=needle(i);n.a+=((deg-n.a)%360+540)%360-180;n.g.style.display='';n.g.style.transform=`rotate(${n.a}deg)`;n.g.firstChild.setAttribute('fill',col);const c=n.g.children[2];c.setAttribute('stroke',col);c.style.display=label?'':'none';n.g.lastChild.textContent=label};
+ updateMonsterCompass=function(now=performance.now(),force=false){
+  if(!force&&now-compassTick<100)return;compassTick=now;
+  const pc=cellFromWorld(camera.position.x,camera.position.z),list=[];
+  monsters.forEach((m,i)=>{if(m.eliminated||!m.group.visible||!m.aggroTargetId)return;const mc=cellFromWorld(m.group.position.x,m.group.position.z),route=findPath(pc[0],pc[1],mc[0],mc[1]);if(!route||route.length>14)return;
+   const dx=m.group.position.x-camera.position.x,dz=m.group.position.z-camera.position.z;list.push({i,deg:(Math.atan2(dx,-dz)+yaw)*180/Math.PI,d:route.length*CELL,me:String(m.aggroTargetId)===String(playerId)})});
+  list.sort((a,b)=>a.i-b.i);
+  $('compassBtn').classList.toggle('monster-alert',list.length>0&&$('compassPanel').style.display!=='block');
+  $('chasingCount').textContent=`MONSTER: ${list.length}`;
+  $('compassDistance').textContent=list.length?`${Math.min(...list.map(o=>o.d)).toFixed(1)} m`:'—';
+  pool.forEach(n=>n.g.style.display='none');
+  if(!list.length){set(0,0,'#8b8375','');$('kpList').innerHTML='';return}
+  list.forEach((o,k)=>set(k,o.deg,colors[o.i%colors.length],k+1));
+  $('kpList').innerHTML=list.map((o,k)=>`<span style="border-color:${colors[o.i%colors.length]}">${k+1} · ${o.d.toFixed(1)} m · ${o.me?'kejar kamu':'kejar teman'}</span>`).join('');
+ };
+ updateMonsterCompass(performance.now(),true);
+}
+// sorot pemain lain: pangkal kerucut tepat di lensa senter
+const LENS=new THREE.Vector3(.27,1.18,-.57);
+const beamGeoFix=new THREE.ConeGeometry(2.4,10,20,6,true).translate(0,-5,0);
+{const p=beamGeoFix.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=Math.pow(1+p.getY(i)/10,1.6);c.push(v,v,v)}beamGeoFix.setAttribute('color',new THREE.Float32BufferAttribute(c,3))}
+const baseRemote=createRemote;createRemote=function(id,name){
+ const g=baseRemote(id,name);
+ for(const b of [g.userData.whiteBeam,g.userData.yellowBeam]){b.geometry.dispose();b.geometry=beamGeoFix;b.position.copy(LENS);b.material.vertexColors=true;b.material.blending=THREE.AdditiveBlending;b.material.opacity=.3;b.material.needsUpdate=true}
+ return g;
+};
+function fitBeams(){ // kerucut berhenti di dinding
+ for(const g of remotePlayers.values()){
+  const u=g.userData;if(!u.whiteBeam.visible&&!u.yellowBeam.visible)continue;
+  const s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),x=g.position.x+LENS.x*c+LENS.z*s,z=g.position.z-LENS.x*s+LENS.z*c;
+  let L=.3;while(L<10&&!solidAt(x-s*L,z-c*L))L+=.4;
+  const w=Math.min(1,.35+L/15);for(const b of [u.whiteBeam,u.yellowBeam])b.scale.set(w,Math.min(1,L/10),w);
+ }
+}
 // --- pintu ---
 function decorate(d){
  const m=d.mesh,hex=d.exit?0x20d98b:keyColors[d.color],iron=0x3a3d45,both=[-1,1];

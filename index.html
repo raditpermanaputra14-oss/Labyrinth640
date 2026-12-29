@@ -252,6 +252,26 @@ body #monsterWarning{position:fixed;inset:0!important;top:0!important;left:0!imp
 @keyframes getar{0%,100%,30%{transform:none}8%{transform:translate(-3px,1px)}16%{transform:translate(3px,-1px)}22%{transform:translateX(-2px)}}
 @media (prefers-reduced-motion:reduce){#monsterWarning *,#monsterWarning:before{animation:none!important}}
 </style>
+<style id="hp">
+body #walkiePanel{position:absolute;right:12px;top:62px;width:200px!important;height:min(350px,calc(100vh - 68px));max-height:none!important;padding:7px!important;overflow:hidden!important;background:#0b0b0d!important;border:2px solid #6b6f78!important;border-radius:30px!important;box-shadow:0 14px 34px #000d!important;pointer-events:auto}
+.hp{height:100%;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;color:#fff;text-align:center;background:radial-gradient(circle at 50% 30%,#5a1410,#1a0b16 55%,#05060c)}
+.hp-top{display:flex;justify-content:space-between;align-items:center;padding:4px 12px;font-size:9px}.hp-top i{width:46px;height:11px;border-radius:9px;background:#000}
+.hp-home{flex:1;min-height:0;flex-direction:column;justify-content:space-between;padding:4px 6px 10px}
+.hp-logo{margin:auto;font:900 52px Georgia,serif;letter-spacing:.14em;padding-left:.14em;color:#ffe9c4;text-shadow:0 0 16px #ff2b1c,0 3px 0 #5a0703}
+.hp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 2px}
+body .hp-grid button{background:none;border:0;box-shadow:none;padding:0;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:manipulation}
+.hp-grid u{position:relative;text-decoration:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;box-shadow:inset 0 1px #fff5,0 3px 8px #000a}
+.hp-grid em{position:absolute;right:-5px;top:-5px;min-width:17px;border-radius:9px;background:#ff2638;font:900 11px/17px system-ui}.hp-grid em:empty{display:none}
+.hp section{display:none;flex:1;min-height:0;overflow:auto;padding:0 10px 12px;touch-action:pan-y;background:#07080ce6;font-size:12px}
+body .hp-back{display:block;padding:6px 10px;background:none;border:0;box-shadow:none;color:#8cc8ff;margin-left:-8px}
+.hp h4{margin:0 0 10px;font-size:14px}.hp h5{margin:12px 0 0;color:#c9bda0}.hp p{color:#c3cbd8;font-size:11px;line-height:1.4}
+.hp .besar{font-size:34px;font-weight:900;color:#8dffb0}
+body .hp #dangerSignal{justify-content:center;height:52px;transform:scale(1.7)}
+body .hp #signalValue{font-size:17px;margin-top:6px}
+.hp #chasingCount{font-size:13px;font-weight:900;color:#ff8f85}
+.hp #hpChasers span{display:block;border:2px solid;border-radius:10px;padding:6px;margin-top:6px;font-weight:800}
+.hp-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #fff2}.hp-row b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style>
 </head>
 <body>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
@@ -765,6 +785,7 @@ function rebuild(){
  grid[1][1]=0;grid[N-2][N-2]=0;
  // Rebuild all wall meshes after creating the rooms and their connected entrances.
  wallGroup.clear();
+ grid[N-2][N-1]=0; // celah pintu keluar di dinding terluar
  const wallCount=grid.reduce((sum,row)=>sum+row.reduce((n,v)=>n+(v?1:0),0),0);
  const wallInstances=new THREE.InstancedMesh(geo,materials.wall,wallCount);wallInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage);
  const wallDummy=new THREE.Object3D();let wallIndex=0;
@@ -772,7 +793,7 @@ function rebuild(){
  wallInstances.instanceMatrix.needsUpdate=true;wallGroup.add(wallInstances);
  rooms.forEach(r=>{const p=cellPos(r.entryX,r.entryZ);let mesh=addBox(doorGroup,2.65,2.8,.28,lam({color:keyColors[r.color],roughness:.5,metalness:.15}),p.x,1.4,p.z);doors.push({x:r.entryX,z:r.entryZ,color:r.color,mesh,unlocked:false,room:true,roomData:r})});
  // Exit gate is at the far end of the maze.
- const ex=N-2,ez=N-2,ep=cellPos(ex,ez);let exitMesh=addBox(doorGroup,2.7,2.9,.3,lam({color:0x20d98b,emissive:0x064d2b}),ep.x,1.45,ep.z);
+ const ex=N-1,ez=N-2,ep=cellPos(ex,ez);let exitMesh=addBox(doorGroup,2.7,2.9,.3,lam({color:0x20d98b,emissive:0x064d2b}),ep.x-CELL/2+.17,1.45,ep.z);
  doors.push({x:ex,z:ez,color:'keluar',mesh:exitMesh,unlocked:false,exit:true});
  // Exactly one external drawer for each colored key; one drawer inside each room.
  const inRoom=(x,z)=>rooms.some(r=>Math.abs(x-r.cx)<=3&&Math.abs(z-r.cz)<=3);
@@ -1685,8 +1706,7 @@ showMonsterNotice=function(msg,duration=3500){
  <circle cx="150" cy="175" r="142" fill="url(#kpB)" stroke="#2b1c08" stroke-width="3"/><circle cx="150" cy="175" r="129" fill="#3a2a10"/><circle cx="150" cy="175" r="125" fill="url(#kpF)"/>${ticks}
  <path d="M150 70L160 165L250 175L160 185L150 280L140 185L50 175L140 165Z" fill="#8a6a3022"/>
  <g font-family="Georgia,serif" font-weight="900" font-size="13" text-anchor="middle" fill="#2b1c0c"><text x="150" y="80" fill="#a5160d">DEPAN</text><text x="150" y="284">BELAKANG</text><text x="55" y="180">KIRI</text><text x="242" y="180">KANAN</text></g></svg>
- <div class="info atas"><div id="dangerSignal"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div id="signalValue" class="signal-caption">NONE</div></div>
- <div class="info bawah"><div id="chasingCount">MONSTER: 0</div><div id="compassDistance">—</div></div>
+ <div class="info bawah"><div id="compassDistance">—</div></div>
  <svg class="jarum" viewBox="0 0 300 330" aria-hidden="true"><g id="kpNeedles"></g><circle cx="150" cy="175" r="11" fill="url(#kpB)" stroke="#2b1c08" stroke-width="2"/></svg></div><div id="kpList"></div>`;
  const colors=['#d4170d','#7b2bd6','#0b6fd0','#d96a00','#087f5b','#c01572'],pool=[],NS='http://www.w3.org/2000/svg';
  const needle=i=>{if(pool[i])return pool[i];const g=document.createElementNS(NS,'g');g.innerHTML='<path d="M150 72L161 175L139 175Z" stroke="#fff" stroke-width="1.5"/><path d="M139 175L161 175L150 232Z" fill="#6d665a"/><circle cx="150" cy="104" r="9" fill="#fff" stroke-width="3"/><text x="150" y="108" text-anchor="middle" font-size="11" font-weight="900" fill="#111"></text>';$('kpNeedles').appendChild(g);return pool[i]={g,a:0}};
@@ -1698,14 +1718,13 @@ showMonsterNotice=function(msg,duration=3500){
    const dx=m.group.position.x-camera.position.x,dz=m.group.position.z-camera.position.z;list.push({i,deg:(Math.atan2(dx,-dz)+yaw)*180/Math.PI,d:route.length*CELL,me:String(m.aggroTargetId)===String(playerId)})});
   list.sort((a,b)=>a.i-b.i);
   $('compassBtn').classList.toggle('monster-alert',list.length>0&&$('compassPanel').style.display!=='block');
-  $('chasingCount').textContent=`MONSTER: ${list.length}`;
+  $('chasingCount').textContent=`MONSTER MENGEJAR: ${list.length}`;
   $('compassDistance').textContent=list.length?`${Math.min(...list.map(o=>o.d)).toFixed(1)} m`:'—';
   pool.forEach(n=>n.g.style.display='none');
   if(!list.length){set(0,0,'#8b8375','');$('kpList').innerHTML='';return}
   list.forEach((o,k)=>set(k,o.deg,colors[o.i%colors.length],k+1));
   $('kpList').innerHTML=list.map((o,k)=>`<span style="border-color:${colors[o.i%colors.length]}">${k+1} · ${o.d.toFixed(1)} m · ${o.me?'kejar kamu':'kejar teman'}</span>`).join('');
  };
- updateMonsterCompass(performance.now(),true);
 }
 // sorot pemain lain: pangkal kerucut tepat di lensa senter
 const LENS=new THREE.Vector3(.27,1.18,-.57);
@@ -1724,16 +1743,47 @@ function fitBeams(){ // kerucut berhenti di dinding
   const w=Math.min(1,.35+L/15);for(const b of [u.whiteBeam,u.yellowBeam])b.scale.set(w,Math.min(1,L/10),w);
  }
 }
+// ===== HP =====
+{
+ const panel=$('walkiePanel'),doorList=$('doorDistanceList'),spawnList=$('monsterRespawnList');
+ const apps=[['sinyal','📡','Sinyal','#12633a'],['jumlah','👹','Pengejar','#8c1d18'],['pintu','🚪','Pintu keluar','#0d6b63'],['laci','🗝️','Laci kunci','#8a6410'],['spawn','⏳','Spawn','#4b2a86']];
+ panel.innerHTML=`<div class="hp"><div class="hp-top"><span id="hpJam"></span><i></i><span>▮▮▮ 🔋</span></div>
+ <div class="hp-home"><div class="hp-logo">AEC</div><div class="hp-grid">${apps.map(([k,i,n,c])=>`<button data-app="${k}"><u style="background:${c}">${i}<em id="badge-${k}"></em></u>${n}</button>`).join('')}</div></div>
+ ${apps.map(([k,i,n])=>`<section data-page="${k}"><button class="hp-back">‹ Kembali</button><h4>${i} ${n}</h4><div class="isi"></div></section>`).join('')}</div>`;
+ const page=k=>panel.querySelector(`[data-page="${k}"] .isi`);
+ page('sinyal').innerHTML='<div id="dangerSignal"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div id="signalValue" class="signal-caption">NONE</div><p id="hpSignalText">Belum ada sinyal.</p>';
+ page('jumlah').innerHTML='<div id="chasingCount">MONSTER MENGEJAR: 0</div><div id="hpChasers"></div>';
+ page('pintu').innerHTML='<div class="besar" id="hpExit">—</div><p id="hpExitText"></p><h5>Pintu terkunci</h5>';page('pintu').appendChild(doorList);
+ page('laci').innerHTML='<div id="hpDrawers"></div>';
+ page('spawn').innerHTML='<p>Monster akan spawn dalam:</p>';page('spawn').appendChild(spawnList);
+ const show=k=>{panel.querySelector('.hp-home').style.display=k?'none':'flex';panel.querySelectorAll('section').forEach(s=>s.style.display=s.dataset.page===k?'block':'none')};
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app)show(b.dataset.app);else if(b.classList.contains('hp-back'))show()});
+ const btn=$('walkieBtn');btn.title='HP';btn.setAttribute('aria-label','HP');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+ const dist=(x,z)=>{const p=cellPos(x,z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z).toFixed(1)+' m'};
+ const set=(id,v)=>{const el=$(id);if(el.innerHTML!==v)el.innerHTML=v};
+ setInterval(()=>{
+  if(!started||panel.style.display==='none'||!panel.style.display)return;
+  const d=new Date();set('hpJam',String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+  const sig=$('dangerSignal');set('hpSignalText',(sig.title||'Belum ada sinyal.').replace(/</g,'&lt;'));
+  const chase=monsters.filter(m=>!m.eliminated&&m.group.visible&&m.aggroTargetId).length,wait=monsters.filter(m=>m.eliminated).length;
+  set('badge-jumlah',chase||'');set('badge-spawn',wait||'');set('hpChasers',$('kpList').innerHTML||'<p>Tidak ada monster yang mengejar dalam jangkauan.</p>');
+  const ex=doors.find(o=>o.exit);if(ex){set('hpExit',dist(ex.x,ex.z));set('hpExitText',ex.unlocked?'Terbuka':'Terkunci (jarak lurus)')}
+  set('hpDrawers',['kuning','biru','merah','hijau'].map(c=>{const o=drawers.find(v=>v.item?.type==='key'&&v.item.color===c);return `<div class="hp-row"><span><b style="background:#${keyColors[c].toString(16).padStart(6,'0')}"></b>${keyLabels[c]}</span><strong>${!o?'—':o.collected||keysOwned.has(c)?'✔ diambil':dist(o.x,o.z)}</strong></div>`}).join(''));
+  updateMonsterRespawnPanel();
+ },300);
+ show();
+ updateMonsterCompass(performance.now(),true);
+}
 // --- pintu ---
 function decorate(d){
  const m=d.mesh,hex=d.exit?0x20d98b:keyColors[d.color],iron=0x3a3d45,both=[-1,1];
- if(grid[d.z][d.x-1]===0&&grid[d.z][d.x+1]===0)m.rotation.y=Math.PI/2;
+ if(d.exit||(grid[d.z][d.x-1]===0&&grid[d.z][d.x+1]===0))m.rotation.y=Math.PI/2;
  m.material=lam({color:d.exit?0x3f6656:hex,map:woodTex,emissive:hex,emissiveIntensity:d.exit?.12:.16});
  m.add(mk(merge([...[-.95,0,.95].map(y=>[box(2.66,.13,.34),iron,[0,y,0]]),[box(.07,2.8,.33),iron,[0,0,0]],
   ...both.flatMap(f=>[...[-1.15,-.55,.55,1.15].flatMap(x=>[-.95,.95].map(y=>[ball(.05,6,5),0xd9b25a,[x,y,f*.18]])),
    [cyl(.3,.3,.06,16),0xd9b25a,[0,0,f*.19],[Math.PI/2,0,0]],[cyl(.09,.09,.04,10),0x120c08,[0,.05,f*.23],[Math.PI/2,0,0]],[box(.08,.18,.04),0x120c08,[0,-.09,f*.23]]])]),metalMat));
  for(const f of both){const h=glowSprite(hex,1.3,.3);h.position.set(0,0,f*.3);m.add(h)}
- const frame=mk(merge([...both.map(s=>[box(.24,3.2,.5),0x6b675f,[s*1.44,1.6,0]]),[box(3.12,.3,.56),0x6b675f,[0,3.15,0]],...both.map(s=>[box(.34,.2,.62),0x8d877b,[s*1.44,.1,0]]),[ball(.16,8,6),hex,[0,3.15,0],[0,0,0],[1,1,2]]]),metalMat,m.position.x,0,m.position.z);
+ const frame=mk(merge([...both.map(s=>[box(.24,3.2,.5),0x6b675f,[s*1.44,1.6,0]]),[box(3.12,.3,.56),0x6b675f,[0,3.15,0]],...(d.exit?[[box(3.1,.4,.3),0x4b4842,[0,3.36,0]]]:[]),...both.map(s=>[box(.34,.2,.62),0x8d877b,[s*1.44,.1,0]]),[ball(.16,8,6),hex,[0,3.15,0],[0,0,0],[1,1,2]]]),metalMat,m.position.x,0,m.position.z);
  frame.rotation.y=m.rotation.y;doorGroup.add(frame);
  if(d.exit){const c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');g.fillStyle='#06301f';g.fillRect(0,0,256,80);g.strokeStyle='#5dffb4';g.lineWidth=6;g.strokeRect(4,4,248,72);g.fillStyle='#d9ffee';g.font='900 46px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('KELUAR',128,43);
   const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),fog:false});

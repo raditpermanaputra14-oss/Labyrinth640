@@ -300,6 +300,9 @@ body:not(.g-kompas) #compassBtn,body:not(.g-hp) #walkieBtn,body:not(.g-putih) #f
 #pcView aside{width:min(250px,32vw);display:flex;flex-direction:column;gap:5px;min-height:0;font-size:12px;background:#0b0f17;border:1px solid #26313f;border-radius:10px;padding:7px}
 .lc{overflow-y:auto;touch-action:pan-y;text-align:left;overflow-wrap:anywhere;line-height:1.5;font-size:11px}
 .lc b{color:#8cc8ff}.lc .sys{color:#ffd36a}
+.lc .don{background:linear-gradient(90deg,#5a430f,#2a1f08);border-left:3px solid #ffd36a;border-radius:6px;padding:2px 6px;margin:2px 0}.lc .don b{color:#ffd36a}
+#pcDonasi{font-size:12px;font-weight:800;color:#ffd36a;white-space:nowrap;overflow-x:auto;touch-action:pan-x}
+#hlDonasi{font-size:11px;color:#ffd36a;background:#2a1f08;border:1px solid #6d5630;border-radius:8px;padding:4px;margin-bottom:6px}#hlDonasi b{display:block;font-size:16px}#hlDonasi small{color:#c9bda0}
 #pcChat{flex:1;min-height:0}
 #pcView form,#hlForm{display:flex;gap:4px}
 #pcView input,#hlForm input{flex:1;min-width:0;background:#101d2c;color:#fff;border:1px solid #60758e;border-radius:8px;padding:6px;font-size:14px}
@@ -308,7 +311,7 @@ body #hlStart{width:100%;padding:7px}
 #hlViewers{font-size:10px;color:#ff9aa8;margin:5px 0}
 #hlFeeds{display:grid;grid-template-columns:1fr 1fr;gap:4px}#hlFeeds.one{grid-template-columns:1fr}
 #hlFeeds canvas{display:block;width:100%;aspect-ratio:16/9;pointer-events:none}
-#hlChat{max-height:90px;margin:5px 0}
+#hlChat{max-height:130px;margin:5px 0}
 body #hlForm button{padding:4px 9px}
 .hp-grid span{line-height:1.15;text-align:center}
 @media (max-height:430px){.hp-logo{font-size:26px!important}.hp-grid u{width:36px;height:36px;font-size:18px}.hp-grid{gap:4px 2px}}
@@ -934,7 +937,7 @@ function interact(){
   }else{d.opened=false;d.front.position.copy(d.frontHome);openedDrawer=null;document.getElementById('interactBtn').textContent='BUKA LACI';if(online)syncSharedDrawers()}
  }else if(nearest.kind==='door'){
   let d=nearest.data;if(d.unlocked)return;
-  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
+  if(keysOwned.has(d.color)){d.unlocked=true;d.mesh.visible=false;updateKeys();if(online)syncSharedUnlocks();techEvent(d.exit?'keluar':'pintu');showMessage(d.exit?'Pintu keluar terbuka!':'Pintu '+keyLabels[d.color]+' terbuka!')}
   else showMessage(d.exit?'Cari kunci keluar di laci salah satu ruangan.':'Kamu membutuhkan kunci '+keyLabels[d.color]+'.');
  }else if(nearest.kind==='chest'){
   const now=performance.now();
@@ -2026,9 +2029,9 @@ drawMap=function(){
 
 // ===== STASIUN SPAWN: perlengkapan, komputer 3 layar, router, livestream =====
 const GEAR=[['putih','SENTER PUTIH'],['kuning','SENTER KUNING'],['kompas','GHOSTMETER'],['peta','PETA'],['ransel','RANSEL'],['hp','HP'],['ht','RADIO PESAN'],['kamera','KAMERA LIVE']];
-const tech={router:false,pc:false,ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],thought:false,hinted:false};
+const tech={router:false,pc:false,ep:0,liveEp:-1,gear:new Set(),viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false};
 let furniture=[],gearItems=[],pcScreens=[],routerLed=null,selfAv=null,pcOpen=false,pcBig=null;
-const feeds=new Map(),lastSeenPos=new Map();
+const feeds=new Map();
 const hasLight=set=>set.has('putih')||set.has('kuning');
 const itemMat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x1c1c1c});
 const PI2=Math.PI/2;
@@ -2109,7 +2112,7 @@ const anyLive=()=>slots().some(p=>p.live);
 const stopped=()=>tech.ep>0&&!anyLive();
 
 // ===== sinkronisasi antar pemain =====
-function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,r:tech.router,p:tech.pc,e:tech.ep,l:tech.liveEp,g:[...tech.gear]}})}
+function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,r:tech.router,p:tech.pc,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
 function setArm(av,set){av.aR.geometry=hasLight(set)?armTorch:armDown;av.cam.visible=set.has('kamera')}
 function onTech(p){
  if(!p?.id||p.id===playerId)return;
@@ -2118,37 +2121,111 @@ function onTech(p){
  const e=Number(p.e)||0;if(e>tech.ep){tech.ep=e;tech.viewers=0;addLive('SISTEM','Livestream dihentikan.',true)}
  const g=remotePlayers.get(p.id);
  if(g){g.userData.liveEp=Number(p.l);g.userData.gear=new Set(Array.isArray(p.g)?p.g:[]);setArm(g.userData,g.userData.gear)}
- if(before!==[tech.router,tech.pc,tech.ep].join())refreshTech();
+ if(mergeDonasi(p.d)||before!==[tech.router,tech.pc,tech.ep].join())refreshTech();
 }
 function refreshTech(){if(routerLed)routerLed.color.setHex(tech.router?0x32ff7a:0xff2a1a);paintScreens();renderPc();renderHpLive()}
 function addAvatarExtras(av,parent){const cam=mk(itemGeo.kamera,itemMat,0,1.27,-.2);cam.rotation.y=Math.PI;cam.scale.setScalar(.8);cam.visible=false;parent.add(cam);av.cam=cam;av.aR.geometry=armDown}
 const stationRemote=createRemote;createRemote=function(id,name){const g=stationRemote(id,name);addAvatarExtras(g.userData,g);return g};
 
-// ===== live chat & penonton =====
-function addLive(u,t,sys){tech.log.push({u:String(u).slice(0,18),t:String(t).slice(0,120),sys:!!sys});if(tech.log.length>30)tech.log.shift();paintScreens();renderPc();renderHpLive()}
+// ===== live chat, penonton & donasi =====
+const FANS=['budi_07','sari.ayu','RizkyGamer','nadia22','om_bayu','tiaraa','Fajar_X','dewi.k','anggaaa','mimin_horor','putra99','lala_cute','bang_jago','citra_w','yoga.pratama','kucingoren','intan_ptr','dimas_ff','mbak_rina','agus_santuy','si_penakut','vino.ae','ayu_ting','rehan_bocil','kang_cilok','melati07','hantu_baik','pak_de_gaming','zahra.nf','ucup_keren','wulan_sr','gilang_yt','maya.put','teh_nisa','bagas_pro','ratu_rebahan','joko_ngopi','salsa_bila','ilham_z','nonton_doang'];
+const CHAT={
+ mulai:['baru mulai nih, semangat!','akhirnya Livestream juga 🎉','halo kak, aku hadir pertama!','izin nonton ya','gas kak, tamatin labirinnya','notif masuk langsung meluncur','kameranya jernih banget','jangan lupa sapa penonton dong','malam ini main horor ya?','siap begadang nemenin'],
+ aman:['nah di sini aman, tarik napas dulu','terang banget, monsternya gak bakal berani','istirahat bentar kak','cek baterai dulu mumpung aman','lega lihat lampunya nyala','sambil nunggu, sapa aku dong','jangan betah di situ, jalan lagi yuk','atur strategi dulu kak','buka peta dulu biar gak nyasar','area aman = waktunya jajan'],
+ jelajah:['coba belok kiri deh','lacinya dicek satu-satu ya','lorongnya panjang amat','hati-hati di tikungan','kayaknya tadi udah lewat sini','cari kunci dulu kak','nyalain lampu dinding yang itu','peta kamu buka dong','suara langkahnya bikin merinding','labirinnya luas banget ternyata','kalau nemu tulisan di dinding, bacain dong'],
+ diam:['kok diam kak? AFK?','halooo masih di situ?','jalan dong, penonton nunggu','lagi mikir jalan ya?','jangan bengong di tempat gelap','loadingnya lama amat kak 😂'],
+ s1:['ada sinyal kecil tuh 👀','ghostmeter mulai gerak, santai dulu','kayaknya ada sesuatu jauh di sana','sinyal 1, masih aman sih','mulai waspada ya kak'],
+ s2:['sinyalnya naik, hati-hati','dia makin dekat deh','cari jalan ke lampu terdekat','aku mulai gak enak nih','sinyal 2, siapin senter kuning'],
+ s3:['SINYAL 3! jangan sembarangan belok','balik arah aja kak','senter kuningnya siapin sekarang','kedengeran gak sih? dia deket','deg-degan aku nontonnya 😰'],
+ s4:['SINYAL 4!! dia udah dekat banget','jangan maju dulu!','nyalain senter kuning cepet!','mundur pelan-pelan kak','aku ngintip dari sela jari 🙈'],
+ s5:['SINYAL PENUH!!! AWAS!','DIA DI DEKATMU!!','jangan noleh ke belakang!','LARI ke tempat terang sekarang!','ya ampun jantungku 💀','volume aku kecilin dulu 😭'],
+ kejar:['LARIII!!! 😱','DIA NGEJAR KAMU!','ke lampu terang CEPET!','pakai senter kuning, tahan 3 detik!','jangan lihat belakang, lari aja!','ASTAGA kencang banget dia','KABURRR 🏃','kanan kanan KANAN!','jangan sampai buntu plis','aku teriak sendiri di kamar 😭'],
+ bunuh:['GILA KEREN BANGET!! 🔥','monsternya KO 💀','senter kuningnya sakti parah','auto jadi legend','clip itu clip!! 🎬','GGWP kak 👏👏','aku kira tadi udah tamat','mantap, satu monster tumbang','ternyata berani juga ya','replay dong yang barusan'],
+ spawn:['eh monsternya muncul lagi!','waspada, ada yang baru spawn 👁','belum sempat santai udah nongol','cari tempat aman dulu kak','cek ghostmeter sekarang!','feeling aku gak enak nih','dia balik lagi 😨'],
+ pintu:['WOAH pintunya kebuka! 🔓','akhirnya kuncinya kepakai','penasaran isi ruangannya','masuk pelan-pelan ya','cek laci di dalam, siapa tahu ada kunci keluar','jangan lupa baca tulisan sejarahnya','mantap, progres!','ada rahasia apa di dalam ya?'],
+ keluar:['PINTU KELUAR KEBUKA!!! 🎉','sedikit lagi tamat, gas!','gak nyangka bisa sampai sini','LARI KELUAR cepet 😆','ending yang ditunggu-tunggu'],
+ donasiBunuh:['buat jagoan yang ngalahin monster!','reward udah bikin dia KO 🏆','keren parah, nih jajan','sumpah aksi tadi mahal','lanjutkan, habisin semua!'],
+ donasi:['semangat terus kak!','buat beli baterai senter 🔋','nemenin malam kalian','kontennya seru, lanjut!','jangan sampai ketangkap ya','salam dari penonton setia']
+};
+const KONTAN=[10000,15000,20000,25000,50000,75000,100000,150000,200000,250000,500000,750000,1000000],BOBOT=[24,12,14,10,14,6,8,3,3,2,2,1,1];
+const rupiah=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const recent=[];
+function line(kind){let t;for(let i=0;i<6;i++){t=pick(CHAT[kind]);if(!recent.includes(t))break}recent.push(t);if(recent.length>14)recent.shift();return t}
+function amount(){let r=Math.random()*100;for(let i=0;i<KONTAN.length;i++){r-=BOBOT[i];if(r<0)return KONTAN[i]}return KONTAN[0]}
+const totalDonasi=()=>Object.values(tech.donasi).reduce((s,d)=>s+d.t,0);
+function mergeDonasi(map){let changed=false;for(const [id,d] of Object.entries(map||{})){const t=Number(d?.t)||0;if(t>(tech.donasi[id]?.t||0)){tech.donasi[id]={n:String(d.n).slice(0,18),t};changed=true}}return changed}
+function addLive(u,t,sys,amt){tech.log.push({u:String(u).slice(0,18),t:String(t).slice(0,140),sys:!!sys,amt:Number(amt)||0});if(tech.log.length>60)tech.log.shift();tech.seq++;paintScreens();renderPc();renderHpLive()}
 function sendLive(text){
  const t=text.trim();if(!t)return false;
  if(!anyLive()){showMessage('Belum ada Livestream yang aktif.');return false}
  addLive(nickname||'Pemain',t);if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload:{u:nickname||'Pemain',t}});return true;
 }
-function onLive(p){if(!p)return;if(Number.isFinite(p.v))tech.viewers=p.v;if(p.t)addLive(p.u,p.t);else{paintScreens();renderPc();renderHpLive()}}
-const FANS=['budi_07','sari.ayu','RizkyGamer','nadia22','om_bayu','tiaraa','Fajar_X','dewi.k','anggaaa','mimin_horor','putra99','lala_cute'];
-const CHAT_CALM=['halo semuanya 👋','gelap banget tempatnya','coba cek lacinya','itu suara apa ya?','jangan lupa ambil kunci','semangat kak!','aku ikut deg-degan','dindingnya serem','nyalain lampunya dong','AEC itu apa sih?'];
-const CHAT_MONSTER=['LARIII!!! 😱','DI BELAKANGMU!','pakai senter kuning!!','ke tempat terang cepet','ASTAGA APA ITU','merinding parah 😭','jangan noleh!','aku tutup mata dulu','KABURRR'];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+function onLive(p){
+ if(!p)return;
+ if(p.ev){if(isBrain())reactEvent(p.ev,p.id);return}
+ if(Number.isFinite(p.v))tech.viewers=p.v;mergeDonasi(p.d);
+ if(p.t)addLive(p.u,p.t,false,p.amt);else{paintScreens();renderPc();renderHpLive()}
+}
+function broadcastChat(payload){onLive(payload);if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload})}
+// komentar penonton selalu diawali @nickname pemain yang dikomentari
+function comment(p,kind){broadcastChat({v:tech.viewers,u:pick(FANS),t:`@${p.name} ${line(kind)}`})}
+function donate(p,kind){
+ const amt=amount(),total=(tech.donasi[p.id]?.t||0)+amt;
+ broadcastChat({v:tech.viewers,u:pick(FANS),t:`@${p.name} ${line(kind)}`,amt,d:{[p.id]:{n:p.name,t:total}}});
+}
+// kejadian sekali: bunuh monster, buka pintu (dipilih & disiarkan oleh satu HP saja)
+function reactEvent(ev,id){
+ const p=slots().find(o=>o.live&&o.id===id);if(!p)return;
+ if(ev==='bunuh'){
+  tech.viewers+=25+Math.floor(Math.random()*30);
+  for(let i=0;i<3;i++)comment(p,'bunuh');
+  donate(p,'donasiBunuh');if(Math.random()<.45)donate(p,'donasiBunuh');if(Math.random()<.2)donate(p,'donasiBunuh');
+ }else{tech.viewers+=10;comment(p,ev);comment(p,ev)}
+}
+function techEvent(ev){if(isBrain())reactEvent(ev,playerId);else if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload:{ev,id:playerId}})}
+const baseKillNotice=showMonsterNotice;
+showMonsterNotice=function(msg,duration){
+ baseKillNotice(msg,duration);
+ const m=String(msg).match(/^(.*) MENGELIMINASI MONSTER$/);if(!m||!isBrain())return;
+ const list=slots(),p=list.find(o=>o.name===m[1]);if(p)reactEvent('bunuh',p.id);
+};
+// situasi tiap pemain: dikejar, aman, sinyal 1-5, menjelajah, atau diam
+function situation(p,moving){
+ if(monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId)===String(p.id))&&!playerInSafeLightAt(p.x,p.z))return 'kejar';
+ if(playerInSafeLightAt(p.x,p.z))return 'aman';
+ const a=cellFromWorld(p.x,p.z);let near=Infinity;
+ for(const m of monsters){if(m.eliminated||!m.group.visible)continue;const c=cellFromWorld(m.group.position.x,m.group.position.z),r=findPath(a[0],a[1],c[0],c[1]);if(r&&r.length<near)near=r.length}
+ const level=near<=14?5:near<=19?4:near<=24?3:near<=29?2:near<=35?1:0;
+ return level?'s'+level:moving?'jelajah':'diam';
+}
+const RAMAI={kejar:.95,s5:.8,s4:.65,s3:.5,s2:.42,s1:.36,jelajah:.34,aman:.26,diam:.16};
+const PENONTON={kejar:170,s5:110,s4:80,s3:55,s2:35,s1:20,jelajah:8,aman:0,diam:-4};
+const state=new Map(),wasDown=new Map();
 function simulate(){
- const list=slots(),live=list.filter(p=>p.live),now=performance.now();
- let active=0;
- for(const p of list){const o=lastSeenPos.get(p.id)||{x:p.x,z:p.z,at:-1e9};if(Math.hypot(p.x-o.x,p.z-o.z)>.3){o.x=p.x;o.z=p.z;o.at=now}lastSeenPos.set(p.id,o);if(now-o.at<7000)active++}
+ const list=slots(),live=list.filter(p=>p.live),now=performance.now(),brain=isBrain();
+ const spawned=monsters.filter((m,i)=>{const was=wasDown.get(i);wasDown.set(i,!!m.eliminated);return was&&!m.eliminated}).length;
+ for(const id of state.keys())if(!live.some(p=>p.id===id))state.delete(id);
  if(!live.length){tech.viewers=0;return}
- if(!isBrain())return;
- const scary=monsters.some(m=>!m.eliminated&&m.group.visible&&m.aggroTargetId);
- const target=8*live.length+22*active+(scary?170+30*live.length:0);
+ let target=10*live.length,active=0;
+ for(const p of live){
+  let s=state.get(p.id);const fresh=!s;
+  if(fresh){s={x:p.x,z:p.z,moved:now,kind:'',said:0};state.set(p.id,s)}
+  if(Math.hypot(p.x-s.x,p.z-s.z)>.3){s.x=p.x;s.z=p.z;s.moved=now}
+  const moving=now-s.moved<6000;if(moving)active++;
+  p.kind=situation(p,moving);target+=PENONTON[p.kind];p.fresh=fresh;p.s=s;
+ }
+ if(!brain)return;
+ target+=18*active;
  tech.viewers=Math.max(1,Math.round(tech.viewers+(target-tech.viewers)*.3+(Math.random()*7-3)));
- const msgs=scary?2:Math.random()<.15+active*.12?1:0;
- const send=payload=>{onLive(payload);if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'live',payload})};
- for(let i=0;i<msgs;i++)send({v:tech.viewers,u:pick(FANS),t:pick(scary?CHAT_MONSTER:CHAT_CALM)});
- if(!msgs)send({v:tech.viewers});
+ let said=0;
+ if(spawned){comment(pick(live),'spawn');comment(pick(live),'spawn');said+=2}
+ for(const p of live){
+  if(p.fresh){comment(p,'mulai');comment(p,'mulai');p.s.kind=p.kind;p.s.said=now;said+=2}
+  else if(p.kind!==p.s.kind&&(p.kind==='kejar'||now-p.s.said>4000)){comment(p,p.kind);p.s.kind=p.kind;p.s.said=now;said++}
+ }
+ if(!said){const p=pick(live);if(Math.random()<RAMAI[p.kind]){comment(p,p.kind);if(p.kind==='kejar')comment(p,p.kind)}else broadcastChat({v:tech.viewers})}
+ if(Math.random()<.012)donate(pick(live),'donasi'); // donatur biasa: langka
 }
 
 // ===== gambar kamera (dirender ulang di tiap HP, bukan kirim video, jadi hemat kuota) =====
@@ -2198,18 +2275,19 @@ function paintScreens(){
   mid.g.fillStyle='#000';mid.g.fillRect(0,0,W,H);
   list.forEach((p,i)=>drawSlot(mid.g,p,(i%cols)*cw,(H-rows*ch)/2+Math.floor(i/cols)*ch,cw,ch));
   const g=left.g;g.fillStyle='#0b0f17';g.fillRect(0,0,256,144);g.textAlign='left';g.textBaseline='middle';g.fillStyle='#ff6a8a';g.font='900 15px system-ui';g.fillText('💬 LIVE CHAT',8,13);
-  g.font='600 12px system-ui';tech.log.slice(-6).forEach((m,i)=>{g.fillStyle='#d6e2f2';g.fillText(`${m.u}: ${m.t}`,8,36+i*19,240)});
+  g.font='600 12px system-ui';tech.log.slice(-6).forEach((m,i)=>{g.fillStyle=m.amt?'#ffd36a':'#d6e2f2';const t=m.amt?`💰 ${m.u} ${rupiah(m.amt)}`:`${m.u}: ${m.t}`;g.fillText(t.length>40?t.slice(0,39)+'…':t,8,36+i*19,240)});
   const n=list.filter(p=>p.live).length;bigText(right,n?`👁 ${tech.viewers}`:stopped()?'DIHENTIKAN':'ONLINE',n?`${n} kamera LIVE`:'belum ada Livestream',n?'#ff5a5a':'#5dffa0');
+  right.g.fillStyle='#ffd36a';right.g.font='800 15px system-ui';right.g.fillText(`💰 ${rupiah(totalDonasi())}`,128,126,240);
  }
  for(const s of pcScreens)s.t.needsUpdate=true;
 }
 
 // ===== tampilan komputer (diperbesar) =====
 const pcView=document.createElement('div');pcView.id='pcView';
-pcView.innerHTML='<header><b id="pcTitle">📺 LIVESTREAM</b><span id="pcViewers"></span><button id="pcClose">✕ Tutup</button></header><main><div id="pcFeeds"></div><aside><b>💬 LIVE CHAT</b><div class="lc" id="pcChat"></div><form id="pcForm"><input maxlength="100" placeholder="Komentar…"><button>KIRIM</button></form></aside></main><footer><span id="pcHint">Ketuk gambar untuk memperbesar.</span><button id="pcStop">⏹ HENTIKAN LIVESTREAM</button></footer>';
+pcView.innerHTML='<header><b id="pcTitle">📺 LIVESTREAM</b><span id="pcViewers"></span><button id="pcClose">✕ Tutup</button></header><div id="pcDonasi"></div><main><div id="pcFeeds"></div><aside><b>💬 LIVE CHAT</b><div class="lc" id="pcChat"></div><form id="pcForm"><input maxlength="100" placeholder="Komentar…"><button>KIRIM</button></form></aside></main><footer><span id="pcHint">Ketuk gambar untuk memperbesar.</span><button id="pcStop">⏹ HENTIKAN LIVESTREAM</button></footer>';
 document.body.appendChild(pcView);
 function bindChat(form){const inp=form.querySelector('input');form.onsubmit=e=>{e.preventDefault();if(sendLive(inp.value))inp.value=''};for(const ev of ['keydown','keyup'])inp.addEventListener(ev,e=>e.stopPropagation())}
-function fillChat(el){const sig=tech.log.length+':'+(tech.log.at(-1)?.t||'');if(el.dataset.sig===sig)return;el.dataset.sig=sig;el.replaceChildren(...tech.log.map(m=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=m.u+': ';if(m.sys)d.className='sys';d.append(b,m.t);return d}));el.scrollTop=el.scrollHeight}
+function fillChat(el){const sig=String(tech.seq);if(el.dataset.sig===sig)return;el.dataset.sig=sig;el.replaceChildren(...tech.log.map(m=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=m.u+': ';if(m.sys)d.className='sys';if(m.amt){d.className='don';b.textContent=`💰 ${m.u} donasi ${rupiah(m.amt)}: `}d.append(b,m.t);return d}));el.scrollTop=el.scrollHeight}
 function fillFeeds(box,list,big){
  const shown=big&&list.some(p=>p.id===big)?list.filter(p=>p.id===big):list;
  const sig=shown.map(p=>p.id).join();
@@ -2223,6 +2301,7 @@ function renderPc(){
  $('pcTitle').textContent=!tech.router?'📡 NO CONNECTION':live?'🔴 LIVE':stopped()?'⏹ LIVESTREAM DIHENTIKAN':'📺 TERHUBUNG';
  $('pcViewers').textContent=live?`👁 ${tech.viewers} penonton`:'';
  $('pcStop').disabled=!live;
+ $('pcDonasi').textContent=`💰 Total donasi ${rupiah(totalDonasi())}`+Object.values(tech.donasi).map(d=>`  ·  ${d.n}: ${rupiah(d.t)}`).join('');
  if(tech.router)fillFeeds($('pcFeeds'),list,pcBig);
  else{$('pcFeeds').dataset.sig='';$('pcFeeds').innerHTML='<div class="noconn">NO CONNECTION<small>Nyalakan router di dinding spawn</small></div>'}
  fillChat($('pcChat'));
@@ -2236,7 +2315,7 @@ bindChat($('pcForm'));
 
 // ===== aplikasi Livestream di HP =====
 const hlPage=$('walkiePanel').querySelector('[data-page="live"] .isi');
-hlPage.innerHTML='<div id="hlStatus"></div><div id="hlBody"><button id="hlStart"></button><div id="hlViewers"></div><div id="hlFeeds"></div><div class="lc" id="hlChat"></div><form id="hlForm"><input maxlength="100" placeholder="Komentar…"><button>➤</button></form></div>';
+hlPage.innerHTML='<div id="hlStatus"></div><div id="hlDonasi"></div><div id="hlBody"><button id="hlStart"></button><div id="hlViewers"></div><div id="hlFeeds"></div><div class="lc" id="hlChat"></div><form id="hlForm"><input maxlength="100" placeholder="Komentar…"><button>➤</button></form></div>';
 bindChat($('hlForm'));
 $('hlStart').onclick=e=>{e.stopPropagation();
  if(!tech.gear.has('kamera'))return showMessage('Ambil Kamera Live di meja dulu.');
@@ -2255,6 +2334,7 @@ function renderHpLive(){
  const safe=playerInSafeLightAt(camera.position.x,camera.position.z),list=slots(),live=list.filter(p=>p.live).length,me=list.find(p=>p.self);
  const status=!safe?'📵 NO SIGNAL':!tech.router?'📡 NO CONNECTION':!tech.pc?'🖥️ Komputer belum menyala':off?'⏹ Livestream dihentikan':live?'🔴 LIVE':'Belum ada Livestream';
  $('hlStatus').textContent=status;
+ $('hlDonasi').style.display=safe?'block':'none';$('hlDonasi').innerHTML=`💰 Donasi kamu<b>${rupiah(tech.donasi[playerId]?.t||0)}</b><small>Total semua: ${rupiah(totalDonasi())}</small>`;
  const show=safe&&tech.router&&tech.pc;$('hlBody').style.display=show?'block':'none';
  if(!show)return;
  const b=$('hlStart');b.textContent=me.live?'✔ Kamera-mu sedang LIVE':tech.gear.has('kamera')?'🔴 Mulai Livestream':'Ambil kamera dulu';b.disabled=me.live||!tech.gear.has('kamera');
@@ -2319,7 +2399,7 @@ function techFrame(now){
  return pcOpen;
 }
 function resetStation(){
- Object.assign(tech,{router:false,pc:false,ep:0,liveEp:-1,viewers:0,log:[],thought:false,hinted:false});tech.gear.clear();feeds.clear();lastSeenPos.clear();closePc();
+ Object.assign(tech,{router:false,pc:false,ep:0,liveEp:-1,viewers:0,log:[],seq:0,donasi:{},thought:false,hinted:false});tech.gear.clear();feeds.clear();state.clear();wasDown.clear();closePc();
  for(const [k] of GEAR)document.body.classList.remove('g-'+k);
  for(const id of ['walkiePanel','compassPanel','mapPanel','inventoryPanel','chatPanel'])$(id).style.display='none';
  for(const id of ['hlChat','pcChat']){const el=$(id);el.dataset.sig='';el.replaceChildren()}

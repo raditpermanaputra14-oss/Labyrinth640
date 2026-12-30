@@ -353,6 +353,11 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 @media (prefers-reduced-motion:reduce){.lg-ketuk{animation:none}}
 @media (orientation:portrait) and (max-width:900px){#start{display:flex}body:not(.tapped) #rotate{display:none}}
 </style>
+<style id="layar-miring">
+@media (orientation:portrait) and (max-width:900px){
+ #start .intro{inset:auto;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+</style>
 </head>
 <body>
 <div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
@@ -417,7 +422,7 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
 <div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.0</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
-<div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.</p></div></div>
+<div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.<br>Kalau layar tidak berputar sendiri, buka game di Chrome atau nyalakan rotasi otomatis.</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -1837,7 +1842,7 @@ function goFullscreen(){
  if(!req)return;
  try{Promise.resolve(req.call(el,{navigationUI:'hide'})).then(kunciLandscape).catch(()=>{})}catch(e){}
 }
-document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)kunciLandscape()});
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(document.fullscreenElement||document.webkitFullscreenElement){kunciLandscape();setTimeout(kunciLandscape,400)}}));
 $('playBtn').addEventListener('click',()=>document.body.classList.add('tapped'));
 $('playBtn').addEventListener('click',goFullscreen);
 $('onlinePanel').addEventListener('click',e=>{if(e.target.closest('button'))goFullscreen()});

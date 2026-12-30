@@ -395,7 +395,7 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
-<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
+<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.0</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.</p></div></div>
 <script type="module">
@@ -3201,24 +3201,16 @@ body.cine #feed,body.cine #cd,body.intro-active #feed,body.intro-active #cd{visi
 @keyframes cdHot{to{transform:scale(1.07)}}
 body #monsterWarning{z-index:13!important;overflow:hidden}
 body #jumpscare.show{z-index:40!important}
-#eye{position:absolute;inset:0;width:100%;height:100%;opacity:.42;animation:eyeOpen .7s cubic-bezier(.2,1.5,.4,1) both,eyeBeat 1s .7s infinite}
-#eye .iris{animation:eyeLook 2.8s infinite}
-#eye .pupil{transform-origin:500px 300px;animation:eyePupil 1s infinite}
 #monsterWarning .flash{position:absolute;inset:0;background:#c80000;opacity:0;animation:eyeFlash .6s ease-out}
 #monsterWarning .scan{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 3px,#3a000030 3px 5px);animation:scan .4s linear infinite}
 #monsterWarning .wm{z-index:2}
-@keyframes eyeOpen{from{transform:scale(1.4,.02);opacity:0}}
-@keyframes eyeBeat{12%{opacity:.56;transform:scale(1.05)}24%{opacity:.4;transform:none}36%{opacity:.52;transform:scale(1.03)}}
-@keyframes eyeLook{20%,35%{transform:translateX(-35px)}55%,70%{transform:translateX(35px)}}
-@keyframes eyePupil{15%{transform:scaleX(2)}}
 @keyframes eyeFlash{0%{opacity:.6}100%{opacity:0}}
 @keyframes scan{to{transform:translateY(5px)}}
-@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc,#eye,#eye *,#monsterWarning .flash,#monsterWarning .scan{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc,#monsterWarning .flash,#monsterWarning .scan{animation:none!important}}
 </style>`);
 {
  const warn=document.getElementById('monsterWarning'),feed=document.getElementById('feed');
- let veins='';for(let i=0;i<22;i++){const a=i/22*6.283,c=Math.cos(a),s=Math.sin(a),p=(r,o)=>`${500+c*r*1.7-s*o} ${300+s*r+c*o}`;veins+=`<path d="M${p(270,0)}Q${p(225,i%2?28:-28)} ${p(175,i%3*8)}T${p(135,-6)}"/>`}
- warn.insertAdjacentHTML('afterbegin',`<div class="flash"></div><svg id="eye" style="width:100%;height:100%" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="eyS"><stop offset=".3" stop-color="#ffd9c9"/><stop offset="1" stop-color="#7a0000"/></radialGradient><radialGradient id="eyI"><stop stop-color="#ffe45c"/><stop offset=".45" stop-color="#ff4a00"/><stop offset="1" stop-color="#3d0000"/></radialGradient><clipPath id="eyC"><path d="M15 300Q500-90 985 300Q500 690 15 300Z"/></clipPath></defs><g clip-path="url(#eyC)"><rect width="1000" height="600" fill="url(#eyS)"/><g fill="none" stroke="#a30000" stroke-width="4">${veins}</g><g class="iris"><circle cx="500" cy="300" r="145" fill="url(#eyI)" stroke="#220000" stroke-width="10"/><circle cx="500" cy="300" r="105" fill="none" stroke="#ffb300" stroke-width="55" stroke-dasharray="3 9" opacity=".45"/><ellipse class="pupil" cx="500" cy="300" rx="24" ry="125" fill="#0a0000"/><circle cx="455" cy="250" r="20" fill="#fff" opacity=".8"/></g></g><path d="M15 300Q500-90 985 300Q500 690 15 300Z" fill="none" stroke="#ff1f10" stroke-width="12"/></svg><div class="scan"></div>`);
+ warn.insertAdjacentHTML('afterbegin',`<div class="flash"></div><div class="scan"></div>`);
  // prioritas warna kemunculan bahaya
  const I={
   key:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="6.5" fill="${c}44"/><circle cx="10" cy="11" r="1.8"/><path d="M15 16l12 12M22 23l4-4M26 27l3-3"/></svg>`,
@@ -3281,8 +3273,6 @@ body #jumpscare.show{z-index:40!important}
   layout();
  },200);
 }
-
-document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;left:4px;bottom:2px;z-index:99;font:700 10px system-ui;color:#7dff9b;pointer-events:none">NOTIF V2</div>');
 </script>
 </body>
 </html>

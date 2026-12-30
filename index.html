@@ -266,18 +266,6 @@ body #monsterWarning{position:fixed;inset:0!important;top:0!important;left:0!imp
 @keyframes kedip{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}}
 @keyframes getar{0%,100%,30%{transform:none}8%{transform:translate(-3px,1px)}16%{transform:translate(3px,-1px)}22%{transform:translateX(-2px)}}
 @media (prefers-reduced-motion:reduce){#monsterWarning *,#monsterWarning:before{animation:none!important}}
-#monsterWarning #mata{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:mataLayar 2.1s ease-in forwards;filter:drop-shadow(0 0 18px #ff1500)}
-#mata .kelopak{transform-origin:100px 55px;animation:mataBuka 2.1s forwards}
-#mata .lirik{animation:lirik 2.1s forwards}
-#mata .pupil{transform-origin:100px 55px;animation:pupil 2.1s forwards}
-#monsterWarning:after{content:"";position:absolute;inset:0;background:#2a0000;opacity:0;animation:gelap 2.1s forwards}
-#monsterWarning .wm{z-index:1;animation:wmMasuk .35s 1.6s cubic-bezier(.2,1.6,.4,1) backwards!important}
-@keyframes mataLayar{0%{opacity:0;transform:scale(.8)}12%,72%{opacity:.96;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
-@keyframes mataBuka{0%,8%{transform:scaleY(.02)}28%{transform:scaleY(1.08)}34%,52%{transform:scaleY(1)}57%{transform:scaleY(.05)}63%,100%{transform:scaleY(1)}}
-@keyframes lirik{0%,30%{transform:none}38%,44%{transform:translateX(-22px)}50%,56%{transform:translateX(22px)}66%,100%{transform:none}}
-@keyframes pupil{0%,62%{transform:scaleX(1.8)}72%,100%{transform:scaleX(.4)}}
-@keyframes gelap{12%,72%{opacity:.6}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#monsterWarning #mata,#monsterWarning:after{display:none}}
 </style>
 <style id="hp">
 body #walkiePanel{position:absolute;right:12px;top:62px;width:200px!important;height:min(350px,calc(100vh - 68px));max-height:none!important;padding:7px!important;overflow:hidden!important;background:#0b0b0d!important;border:2px solid #6b6f78!important;border-radius:30px!important;box-shadow:0 14px 34px #000d!important;pointer-events:auto}
@@ -349,7 +337,7 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 </style>
 </head>
 <body>
-<div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><svg id="mata" viewBox="0 0 200 110" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="mIris"><stop offset=".15" stop-color="#fff27a"/><stop offset=".45" stop-color="#ff8a00"/><stop offset=".8" stop-color="#c30b00"/><stop offset="1" stop-color="#2a0000"/></radialGradient><radialGradient id="mBola"><stop offset=".35" stop-color="#e9c9b8"/><stop offset=".75" stop-color="#9c2a20"/><stop offset="1" stop-color="#2b0303"/></radialGradient><clipPath id="mKlip"><path d="M4 55Q100-28 196 55Q100 138 4 55Z"/></clipPath></defs><g class="kelopak"><path d="M4 55Q100-28 196 55Q100 138 4 55Z" fill="url(#mBola)"/><g clip-path="url(#mKlip)"><g fill="none" stroke="#8d0b05" stroke-width=".8"><path d="M12 55l18-4 9 3 14-2"/><path d="M22 46l12 3 8-2 9 3"/><path d="M26 68l13-6 12 1"/><path d="M188 55l-19-3-10 2-13-1"/><path d="M177 68l-14-7-12 1"/><path d="M172 42l-9 7-14 1"/></g><g class="lirik"><circle cx="100" cy="55" r="34" fill="url(#mIris)"/><circle cx="100" cy="55" r="27" fill="none" stroke="#3b0000" stroke-width="12" stroke-dasharray="1 3" opacity=".55"/><ellipse class="pupil" cx="100" cy="55" rx="7" ry="29" fill="#080000"/><circle cx="87" cy="42" r="5" fill="#fff" opacity=".85"/></g></g><path d="M4 55Q100-28 196 55Q100 138 4 55Z" fill="none" stroke="#140000" stroke-width="5"/><path d="M4 55Q100-28 196 55Q100 138 4 55Z" fill="none" stroke="#ff2a1a" stroke-width="1"/></g></svg><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
+<div id="game"></div><div id="monsterNotice" role="status" aria-live="polite"></div><div id="monsterWarning" role="alert"><div class="wm"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0000" stroke="#ff3b2f" stroke-width="3"/><circle cx="32" cy="20" r="11" fill="#ff2a1a"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140000"/></svg><div><b>WASPADA!</b><span>Monster mendekat</span></div></div></div><div id="blink"></div><div id="jumpscare"><canvas id="scareFace" width="600" height="700"></canvas><i class="slash"></i><i class="slash"></i><i class="slash"></i><i class="vig"></i><i class="noise"></i><strong>TERTANGKAP!</strong></div>
 <div id="hud">
   <div class="topbar">
     <div class="pill">LABIRIN GELAP <span id="steps">• MAP 1/100</span><br><span id="wWrap">⚪ <span id="whiteStatus">SENTER PUTIH: 100%</span>　</span><span id="yWrap">🟡 <span id="yellowStatus">SENTER KUNING: 0%</span></span></div>
@@ -1900,115 +1888,31 @@ showMonsterNotice=function(msg,duration=3500){
 // ===== notifikasi kejadian (sinkron di multiplayer) =====
 document.head.insertAdjacentHTML('beforeend',`<style>
 #monsterNotice{display:none!important}
-#feed{position:fixed;z-index:9;left:50%;top:70px;transform:translateX(-50%);width:min(300px,78vw);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;font-family:system-ui,sans-serif;transition:top .2s}
-#feed.samping{left:8px;transform:none;width:min(230px,42vw)}
-.fc{box-sizing:border-box;width:100%;position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:7px 12px 9px 8px;border-radius:28px 14px 14px 28px;border:1px solid color-mix(in srgb,var(--c) 65%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,#0c0a0e),#0c0a0eeb 70%);box-shadow:0 5px 14px #0009;color:#fff;animation:fcIn .35s cubic-bezier(.2,1.4,.4,1)}
-.fc .fi{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#0009;border:2px solid var(--c)}
-.fc .fi svg{width:21px;height:21px}
-.fc div{min-width:0}
-.fc b{display:block;font:800 12.5px Georgia,serif;letter-spacing:.04em;color:var(--c)}
-.fc small{display:block;font-size:11px;line-height:1.3;color:#e8e4dc}
-.fc .fn{margin-left:auto;font:900 22px Georgia,serif;color:var(--c);font-variant-numeric:tabular-nums}
+#feed{position:fixed;z-index:12;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:min(380px,92vw);display:flex;flex-direction:column;gap:6px;pointer-events:none;font-family:system-ui,sans-serif}
+.fc{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:8px 14px 11px;border-radius:12px;border:1px solid var(--c);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 38%,#0b0a0d),#0b0a0df2 62%);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent),0 8px 20px #000a;color:#fff;animation:fcIn .45s cubic-bezier(.2,1.6,.4,1)}
+.fc .fi{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#000a;border:2px solid var(--c)}
+.fc b{display:block;font:900 15px Georgia,serif;letter-spacing:.08em;color:var(--c)}
+.fc small{display:block;font-size:12px;color:#eee}
+.fc .fn{margin-left:auto;font:900 28px Georgia,serif;color:var(--c);font-variant-numeric:tabular-nums}
 .fc u{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);transform-origin:left;animation:fcDrain linear forwards}
-#feed.bahaya .fc{opacity:.9}
-body #monsterWarning{z-index:11!important}
-body #monsterWarning .wm{top:var(--warnTop,70px);padding:6px 34px}
-body #monsterWarning b{font-size:clamp(19px,4vw,27px)}
-body.cine #feed{visibility:hidden}
-#message{pointer-events:none;z-index:5}
-@keyframes fcIn{from{opacity:0;transform:translateY(-14px) scale(.92)}}
-.fc{--geser:calc(min(150px,39vw) - 31px);animation:buka .75s cubic-bezier(.7,0,.2,1) backwards}
-#feed.samping .fc{--geser:calc(min(115px,21vw) - 31px)}
-.fc .fi{z-index:1;animation:ikon .75s cubic-bezier(.7,0,.2,1) backwards}
-.fc div,.fc .fn{animation:teks .4s .5s ease-out backwards}
-.fc:after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(105deg,#0000,#fff6 50%,#0000);transform:translateX(-120%);animation:sapu .7s .6s ease-in-out;pointer-events:none}
-.fc.out{animation:tutup .4s cubic-bezier(.6,0,.8,.4) forwards}
-@keyframes buka{0%{opacity:0;clip-path:inset(0 50% round 30px);transform:translateY(-18px) scale(.6)}30%{opacity:1;clip-path:inset(0 calc(50% - 31px) round 30px);transform:scale(1.08);filter:brightness(2.2)}45%{clip-path:inset(0 calc(50% - 31px) round 30px);transform:none}100%{clip-path:inset(0 0 round 0)}}
-@keyframes ikon{0%,45%{transform:translateX(var(--geser))}100%{transform:none}}
-@keyframes teks{from{opacity:0;transform:translateX(14px);filter:blur(4px)}}
-@keyframes sapu{to{transform:translateX(260%)}}
-@keyframes tutup{to{opacity:0;clip-path:inset(0 50% round 30px);transform:translateY(-10px) scale(.85);filter:blur(3px)}}
-#cd{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:flex-start;gap:6px;max-width:min(270px,55vw);pointer-events:none;font-family:system-ui,sans-serif}
-#cd:empty{display:none}
-#cd span{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#160d04ee;border:1.5px solid #ffae2b;color:#ffe3b0;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px #000a;animation:terbang .6s cubic-bezier(.2,1.4,.4,1)}
-#cd b{font:900 16px Georgia,serif;color:#ffae2b;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
-#cd span.kritis{border-color:#ff3b30;background:#2a0503ee;animation:denyut .5s infinite alternate}#cd .kritis b{color:#ff6a60}
-@keyframes terbang{from{opacity:0;transform:translate(-30vw,-35vh) scale(1.5)}}
-@keyframes denyut{to{transform:scale(1.08);box-shadow:0 0 14px #ff3b30}}
+.fc.born{animation:fcIn .45s,fcShake .5s .45s 3}
+@keyframes fcIn{from{opacity:0;transform:translateY(-30px) scale(.85)}}
 @keyframes fcDrain{to{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){.fc,.fc *,.fc:after,#cd span{animation:none!important}}
-.fc{gap:11px;min-height:62px;padding:8px 12px 11px 8px;border:1.5px solid var(--c);border-radius:34px 14px 14px 34px;background:radial-gradient(circle at 8% 50%,color-mix(in srgb,var(--c) 45%,#0c0a0e),#0c0a0ef5 58%);box-shadow:inset 0 0 0 3px #0008,inset 0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent),0 0 18px color-mix(in srgb,var(--c) 40%,transparent),0 8px 18px #000b}
-.fc .fi{position:relative;flex:0 0 46px;height:46px;border:2px solid var(--c);background:#0b0808;overflow:hidden;color:var(--c);box-shadow:0 0 12px var(--c)}
-.fc .fi:before{content:"";position:absolute;inset:-30%;background:repeating-conic-gradient(color-mix(in srgb,var(--c) 45%,transparent) 0 12deg,transparent 12deg 36deg);animation:sinar 6s linear infinite}
-.fc .fi>span{position:relative;display:block;width:38px;height:38px;animation:gambar .6s .35s cubic-bezier(.2,2,.4,1) backwards}
-.fc .fi svg{width:38px;height:38px;filter:drop-shadow(0 2px 3px #000)}
-#cd svg{width:20px;height:20px;color:#ffae2b}
-.ledak{position:fixed;z-index:12;width:0;height:0;pointer-events:none}
-.ledak:before{content:"";position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 22px var(--c),inset 0 0 22px var(--c);opacity:0;animation:gelombang .8s .15s ease-out}
-.ledak i{position:absolute;left:-2px;top:-6px;width:4px;height:12px;border-radius:4px;background:linear-gradient(#fff,var(--c));box-shadow:0 0 8px var(--c);opacity:0;animation:percik .9s .2s cubic-bezier(.1,.7,.3,1)}
-@keyframes sinar{to{transform:rotate(360deg)}}
-@keyframes gambar{from{opacity:0;transform:scale(2.4) rotate(-25deg);filter:brightness(4)}}
-@keyframes gelombang{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(3.2)}}
-@keyframes percik{from{opacity:1;transform:rotate(var(--a)) translateY(-12px)}to{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--j) * -1)) scaleY(.3)}}
-@media(prefers-reduced-motion:reduce){.ledak{display:none}.fc .fi:before,.fc .fi>span{animation:none!important}}
+@keyframes fcShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.fc{animation:none!important}}
 </style>`);
 document.body.insertAdjacentHTML('beforeend','<div id="feed" role="status" aria-live="polite"></div>');
 const feedColors={kuning:'#ffd23f',biru:'#4aa8ff',merah:'#ff5148',hijau:'#4ddc7c',keluar:'#f3ecd8'};
-const svgN=d=>`<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
-const GAMBAR={
-key:svgN('<g transform="rotate(-40 32 32)" stroke="#1a1005" stroke-width="2" stroke-linejoin="round"><path fill="currentColor" d="M20 19a13 13 0 1 0 0 26 13 13 0 0 0 12-9h6v7h6v-7h3v10h7V36l5-4-5-4H32a13 13 0 0 0-12-9z"/><circle cx="19" cy="32" r="5.5" fill="#1a1005"/><path d="M11 29a10 10 0 0 1 9-7M33 30h20" fill="none" stroke="#fff" stroke-opacity=".75"/></g><path fill="#fff" d="M50 6l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>'),
-door:svgN('<path fill="#2b1a0c" stroke="#d9b46a" stroke-width="3" d="M12 58V24a20 20 0 0 1 40 0v34z"/><path fill="#fff6cf" d="M17 56V25a15 15 0 0 1 30 0v31z"/><path fill="currentColor" stroke="#120a03" stroke-width="2" d="M17 56V25c0-7 6-13 13-15l5 9v43z"/><path d="M22 24v12l8 2V23zM22 41v11l8 4V43z" fill="#0004"/><circle cx="31" cy="39" r="2.5" fill="#ffe9a8"/><path stroke="#d9b46a" stroke-width="3" d="M7 59h50"/>'),
-dead:svgN('<path stroke="#c9cfd8" stroke-width="5" stroke-linecap="round" d="M10 10l44 46M54 10L10 56"/><path fill="#f1ead8" stroke="#1d1a14" stroke-width="2" d="M32 9C19 9 12 18 12 29c0 7 3 11 8 13v9h24v-9c5-2 8-6 8-13C52 18 45 9 32 9z"/><path fill="#14110d" d="M18 27l11 3-2 9-8-3zM46 27l-11 3 2 9 8-3zM32 39l-3 6h6z"/><path stroke="#14110d" stroke-width="2" d="M26 51v-4M32 51v-4M38 51v-4M34 10l-3 8 4 5"/><circle cx="24" cy="33" r="2" fill="currentColor"/><circle cx="40" cy="33" r="2" fill="currentColor"/>'),
-born:svgN('<path fill="#1c0506" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" d="M6 4l14 14q12-7 24 0L58 4l-4 24q4 15-8 25l-14 9-14-9Q6 43 10 28z"/><path fill="#ffdb4a" d="M15 27l14 7q-9 6-14-7zM49 27l-14 7q9 6 14-7z"/><path stroke="#1c0506" stroke-width="2" d="M22 30v5M42 30v5"/><path fill="#7a0c0c" d="M18 43q14 7 28 0-4 14-14 14T18 43z"/><path fill="#fff4e4" d="M20 44l4 8 3-6 3 5 2-5 2 5 3-5 3 6 4-8q-12 5-24 0z"/>'),
-soon:svgN('<path fill="#bfe3ff22" stroke="#f3dcae" stroke-width="2.5" d="M18 9h28c0 12-9 17-11 23 2 6 11 11 11 23H18c0-12 9-17 11-23-2-6-11-11-11-23z"/><path fill="currentColor" d="M22 17h20q-3 7-10 13-7-6-10-13zM21 53q2-10 11-12 9 2 11 12z"/><path stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" d="M32 30v12"/><path stroke="#b8862f" stroke-width="6" stroke-linecap="round" d="M14 7h36M14 57h36"/>')
-};
-function ledakan(c,warna){
- requestAnimationFrame(()=>{
-  const k=c.offsetParent?c.parentNode.getBoundingClientRect():null;if(!k)return;
-  const e=document.createElement('div');e.className='ledak';e.style.setProperty('--c',warna);
-  e.style.left=(k.left+c.offsetLeft+c.offsetWidth/2)+'px';e.style.top=(k.top+c.offsetTop+c.offsetHeight/2)+'px';
-  e.innerHTML=Array.from({length:18},(_,i)=>`<i style="--a:${i*20}deg;--j:${48+(i*29)%44}px"></i>`).join('');
-  document.body.appendChild(e);setTimeout(()=>e.remove(),1300);
- });
-}
 function feedCard(kind,color,icon,title,text,ms=3800,count=0){
  const c=document.createElement('div');c.className='fc '+kind;c.style.setProperty('--c',color);
  c.innerHTML='<span class="fi"></span><div><b></b><small></small></div><span class="fn"></span><u></u>';
- c.querySelector('.fi').innerHTML='<span>'+(GAMBAR[kind]||icon)+'</span>';c.querySelector('b').textContent=title;c.querySelector('small').textContent=text;
+ c.querySelector('.fi').innerHTML=icon;c.querySelector('b').textContent=title;c.querySelector('small').textContent=text;
  c.querySelector('u').style.animationDuration=ms+'ms';
  const n=c.querySelector('.fn');let tick;
  if(count){n.textContent=count;tick=setInterval(()=>{n.textContent=Math.max(0,--count)},1000)}
- const box=document.getElementById('feed');box.appendChild(c);ledakan(c,color);while(box.children.length>2)box.firstChild.remove();
- aturNotif();
- setTimeout(()=>c.classList.add('out'),ms-400);
+ const box=document.getElementById('feed');box.appendChild(c);while(box.children.length>3)box.firstChild.remove();
  setTimeout(()=>{clearInterval(tick);c.remove()},ms);
 }
-// posisi notifikasi: selalu di bawah tombol; peringatan bahaya paling atas
-// hitung mundur spawn di kanan bawah, di atas tombol interaksi
-function aturHitungMundur(){
- const tombol=document.getElementById('interactionActions');if(!tombol)return;
- let cd=document.getElementById('cd');
- if(!cd){cd=document.createElement('div');cd.id='cd';tombol.before(cd)}
- monsters.forEach((m,i)=>{
-  const sisa=Math.ceil((Number(m.hiddenUntil)-Date.now())/1000);
-  let el=cd.querySelector('[data-m="'+i+'"]');
-  if(!m.eliminated||!(sisa>0&&sisa<=25)){el?.remove();return}
-  if(!el){el=document.createElement('span');el.dataset.m=i;el.innerHTML=GAMBAR.soon+' Monster '+(i+1)+' <b></b>';cd.appendChild(el)}
-  el.querySelector('b').textContent=sisa;el.classList.toggle('kritis',sisa<=5);
- });
-}
-function aturNotif(){
- aturHitungMundur();
- const box=document.getElementById('feed'),bar=document.querySelector('.topbar'),warn=document.getElementById('monsterWarning');
- let top=Math.max(8,(bar?bar.getBoundingClientRect().bottom:0)+6);
- const info=document.getElementById('onlineInfo');
- if(info&&info.offsetHeight&&info.getBoundingClientRect().right>(innerWidth-box.offsetWidth)/2)top=Math.max(top,info.getBoundingClientRect().bottom+6);
- const danger=!!warn&&warn.style.display==='block';
- if(danger){warn.style.setProperty('--warnTop',top+'px');top+=warn.querySelector('.wm').offsetHeight+6}
- const panel=['compassPanel','walkiePanel','mapPanel','inventoryPanel'].some(id=>{const e=document.getElementById(id);return e&&e.offsetHeight>0&&getComputedStyle(e).visibility!=='hidden'});
- box.classList.toggle('bahaya',danger);box.classList.toggle('samping',panel);box.style.top=top+'px';
-}
-setInterval(aturNotif,150);
 const keyIcon=col=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"><circle cx="7" cy="12" r="4"/><path d="M11 12h11M18 12v5M22 12v3"/></svg>`;
 const doorIcon=col=>`<svg width="26" height="28" viewBox="0 0 24 26"><path d="M3 25V2h13v23z" fill="${col}"/><path d="M16 4l6 2v17l-6 2z" fill="${col}" opacity=".45"/><circle cx="13" cy="14" r="1.6" fill="#000"/></svg>`;
 // --- backsound notifikasi kunci & pintu (dibuat langsung, tanpa file audio) ---
@@ -2067,9 +1971,9 @@ function gameEventCard(e){
 }
 function monsterCard(msg,ms){
  const u=String(msg).toUpperCase();
- if(u.includes('MENGELIMINASI'))feedCard('dead','#4ddc7c','💀','MONSTER DIKALAHKAN',String(msg).replace(/\s*MENGELIMINASI MONSTER[\s!.]*/i,'')+' mengalahkan monster',4000);
- else if(u.includes('30 DETIK'))feedCard('soon','#ffae2b','⏳','MONSTER SPAWN SEBENTAR LAGI','Cari tempat aman!',5000);
- else if(u.includes('SPAWN'))document.querySelector('#feed .soon')?.remove(),feedCard('born','#ff3b30','👹','MONSTER MUNCUL!','Sosok itu berkeliaran lagi',4500);
+ if(u.includes('MENGELIMINASI'))feedCard('dead','#4ddc7c','💀','MONSTER DIKALAHKAN',String(msg).replace(/ MENGELIMINASI MONSTER/i,'')+' mengalahkan monster',4000);
+ else if(u.includes('30 DETIK'))feedCard('soon','#ffae2b','⏳','MONSTER AKAN KEMBALI','Cari tempat aman!',6000,30);
+ else if(u.includes('SPAWN'))feedCard('born','#ff3b30','👹','MONSTER MUNCUL!','Sosok itu berkeliaran lagi',4500);
  else feedCard('soon','#ffd23f','⚠️','PERINGATAN',String(msg),ms||3500);
 }
 showMonsterNotice=(msg,ms)=>{
@@ -3266,6 +3170,117 @@ const stationRebuild=rebuild;rebuild=function(){stationRebuild();resetStation();
 
 rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+// ===== NOTIFIKASI V2: 2 kartu terbaru, countdown pojok kanan bawah, bahaya diprioritaskan =====
+document.head.insertAdjacentHTML('beforeend',`<style>
+#message{display:none!important}
+body #feed{z-index:12;width:min(360px,90vw);gap:8px;transition:top .2s,transform .2s,opacity .2s;transform-origin:top center}
+body #feed .fc{isolation:isolate;gap:12px;padding:8px 14px 10px 10px;border:0;border-radius:16px;background:linear-gradient(110deg,color-mix(in srgb,var(--c) 34%,#100c10),#100c10f5 65%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 75%,transparent),0 0 22px color-mix(in srgb,var(--c) 40%,transparent),0 10px 24px #000b;animation:n2in .6s cubic-bezier(.18,1.35,.35,1) both}
+body #feed .fc:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#0000 35%,#ffffff59 50%,#0000 65%);transform:translateX(-110%);animation:n2sweep .8s .25s ease-out forwards;z-index:-1}
+body #feed .fc .fi{position:relative;flex:0 0 48px;height:48px;border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#222),#08060a 72%);box-shadow:inset 0 0 0 2px var(--c),0 0 14px var(--c);animation:n2icon .6s .1s cubic-bezier(.2,2,.4,1) both}
+.fc .fi:after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);animation:n2ring .9s .2s ease-out 2 both}
+.fc .fi svg{width:34px;height:34px}
+body #feed .fc.out{animation:n2out .28s ease-in forwards}
+body #feed .fc.born{animation:n2in .6s both,fcShake .4s .6s 3}
+.fc s{position:absolute;left:34px;top:50%;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:n2spark .7s .15s ease-out both}
+@keyframes n2in{0%{opacity:0;transform:translateY(-46px) scale(.6,1.3);filter:blur(8px) brightness(2.5)}60%{opacity:1;filter:blur(0) brightness(1.4)}100%{transform:none;filter:none}}
+@keyframes n2out{to{opacity:0;transform:translateX(60px) scale(.9);filter:blur(5px)}}
+@keyframes n2sweep{to{transform:translateX(110%)}}
+@keyframes n2icon{from{transform:scale(0) rotate(-140deg)}}
+@keyframes n2ring{from{opacity:.9}to{opacity:0;transform:scale(1.9)}}
+@keyframes n2spark{from{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
+body.danger #feed{transform:translateX(-50%) scale(.82);opacity:.8}
+body.cine #feed,body.cine #cd,body.intro-active #feed,body.intro-active #cd{visibility:hidden}
+#cd{position:fixed;z-index:11;display:flex;flex-direction:row-reverse;flex-wrap:wrap-reverse;gap:6px;max-width:min(300px,60vw);pointer-events:none;font-family:system-ui,sans-serif}
+.cdc{--c:#ffae2b;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:30px;background:#140d08ee;box-shadow:inset 0 0 0 1.5px var(--c),0 0 12px #ffae2b66;color:#fff;animation:cdIn .5s cubic-bezier(.2,1.6,.4,1)}
+.cdc i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),#3a2a18 0)}
+.cdc i b{width:26px;height:26px;border-radius:50%;background:#140d08;display:grid;place-items:center;font:900 13px Georgia,serif;font-style:normal}
+.cdc span{font-size:10px;font-weight:800;line-height:1.25}
+.cdc.hot{--c:#ff3b30;animation:cdHot .5s infinite alternate}
+@keyframes cdIn{from{opacity:0;transform:translate(-30vw,-30vh) scale(1.6)}}
+@keyframes cdHot{to{transform:scale(1.07)}}
+body #monsterWarning{z-index:13!important;overflow:hidden}
+body #jumpscare.show{z-index:40!important}
+#eye{position:absolute;inset:0;width:100%;height:100%;opacity:.42;animation:eyeOpen .7s cubic-bezier(.2,1.5,.4,1) both,eyeBeat 1s .7s infinite}
+#eye .iris{animation:eyeLook 2.8s infinite}
+#eye .pupil{transform-origin:500px 300px;animation:eyePupil 1s infinite}
+#monsterWarning .flash{position:absolute;inset:0;background:#c80000;opacity:0;animation:eyeFlash .6s ease-out}
+#monsterWarning .scan{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 3px,#3a000030 3px 5px);animation:scan .4s linear infinite}
+#monsterWarning .wm{z-index:2}
+@keyframes eyeOpen{from{transform:scale(1.4,.02);opacity:0}}
+@keyframes eyeBeat{12%{opacity:.56;transform:scale(1.05)}24%{opacity:.4;transform:none}36%{opacity:.52;transform:scale(1.03)}}
+@keyframes eyeLook{20%,35%{transform:translateX(-35px)}55%,70%{transform:translateX(35px)}}
+@keyframes eyePupil{15%{transform:scaleX(2)}}
+@keyframes eyeFlash{0%{opacity:.6}100%{opacity:0}}
+@keyframes scan{to{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc,#eye,#eye *,#monsterWarning .flash,#monsterWarning .scan{animation:none!important}}
+</style>`);
+{
+ const warn=document.getElementById('monsterWarning'),feed=document.getElementById('feed');
+ let veins='';for(let i=0;i<22;i++){const a=i/22*6.283,c=Math.cos(a),s=Math.sin(a),p=(r,o)=>`${500+c*r*1.7-s*o} ${300+s*r+c*o}`;veins+=`<path d="M${p(270,0)}Q${p(225,i%2?28:-28)} ${p(175,i%3*8)}T${p(135,-6)}"/>`}
+ warn.insertAdjacentHTML('afterbegin',`<div class="flash"></div><svg id="eye" style="width:100%;height:100%" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="eyS"><stop offset=".3" stop-color="#ffd9c9"/><stop offset="1" stop-color="#7a0000"/></radialGradient><radialGradient id="eyI"><stop stop-color="#ffe45c"/><stop offset=".45" stop-color="#ff4a00"/><stop offset="1" stop-color="#3d0000"/></radialGradient><clipPath id="eyC"><path d="M15 300Q500-90 985 300Q500 690 15 300Z"/></clipPath></defs><g clip-path="url(#eyC)"><rect width="1000" height="600" fill="url(#eyS)"/><g fill="none" stroke="#a30000" stroke-width="4">${veins}</g><g class="iris"><circle cx="500" cy="300" r="145" fill="url(#eyI)" stroke="#220000" stroke-width="10"/><circle cx="500" cy="300" r="105" fill="none" stroke="#ffb300" stroke-width="55" stroke-dasharray="3 9" opacity=".45"/><ellipse class="pupil" cx="500" cy="300" rx="24" ry="125" fill="#0a0000"/><circle cx="455" cy="250" r="20" fill="#fff" opacity=".8"/></g></g><path d="M15 300Q500-90 985 300Q500 690 15 300Z" fill="none" stroke="#ff1f10" stroke-width="12"/></svg><div class="scan"></div>`);
+ // prioritas warna kemunculan bahaya
+ const I={
+  key:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="6.5" fill="${c}44"/><circle cx="10" cy="11" r="1.8"/><path d="M15 16l12 12M22 23l4-4M26 27l3-3"/></svg>`,
+  door:c=>`<svg viewBox="0 0 32 32"><path d="M6 29V5q0-3 3-3h14q3 0 3 3v24" fill="#000" stroke="${c}" stroke-width="2"/><path d="M9 29V5l12 4v20z" fill="${c}"/><circle cx="18" cy="19" r="1.7" fill="#000"/><path d="M3 29h26" stroke="${c}" stroke-width="2.5"/></svg>`,
+  dead:c=>`<svg viewBox="0 0 32 32"><path d="M16 2C8 2 4 8 4 14c0 4 2 6 4 7v6h4v-3h2v5h4v-5h2v3h4v-6c2-1 4-3 4-7C28 8 24 2 16 2Z" fill="#eafff0"/><path d="M8 13l7 3-3 4-4-2zM24 13l-7 3 3 4 4-2zM16 19l-2 4h4z" fill="#0b2a16"/></svg>`,
+  born:c=>`<svg viewBox="0 0 32 32"><path d="M2 2l9 7h10l9-7-2 13c0 9-6 15-12 15S4 24 4 15Z" fill="#8f0d08" stroke="${c}" stroke-width="1.5"/><path d="M7 13l7 4-6 2zM25 13l-7 4 6 2z" fill="#ffe45c"/><path d="M9 22q7 3 14 0l-2 5-2-3-3 4-3-4-2 3z" fill="#fff"/></svg>`,
+  soon:c=>`<svg viewBox="0 0 32 32"><path d="M7 3h18M7 29h18" stroke="#fff3d6" stroke-width="3" stroke-linecap="round"/><path d="M9 4c0 7 5 9 5 12s-5 5-5 12h14c0-7-5-9-5-12s5-5 5-12z" fill="#000" stroke="${c}" stroke-width="2"/><path d="M12 8h8l-4 6zM11 27q5-9 10 0z" fill="${c}"/></svg>`,
+  info:c=>`<svg viewBox="0 0 32 32"><path d="M16 2l14 14-14 14L2 16Z" fill="${c}33" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 9v9" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="16" cy="23" r="2.2" fill="#fff"/></svg>`};
+ const drop=c=>{if(c.classList.contains('out'))return;c.classList.add('out');clearInterval(c.tick);setTimeout(()=>c.remove(),280)};
+ feedCard=function(kind,color,icon,title,text,ms=3800,until=0){
+  [...feed.children].forEach(c=>{if(c.dataset.key===title+text)drop(c)});
+  const c=document.createElement('div');c.className='fc '+kind;c.dataset.key=title+text;c.style.setProperty('--c',color);
+  c.innerHTML='<span class="fi"></span><div><b></b><small></small></div><span class="fn"></span><u></u>'+Array.from({length:10},(_,i)=>`<s style="--x:${Math.cos(i*.63)*(40+i%3*20)}px;--y:${Math.sin(i*.63)*45}px"></s>`).join('');
+  c.querySelector('.fi').innerHTML=(I[kind]||I.info)(color);c.querySelector('b').textContent=title;c.querySelector('small').textContent=text;
+  c.querySelector('u').style.animationDuration=ms+'ms';
+  if(until){const f=()=>c.querySelector('.fn').textContent=Math.max(0,Math.ceil((until-Date.now())/1000));f();c.tick=setInterval(f,200)}
+  feed.appendChild(c);
+  const live=[...feed.children].filter(x=>!x.classList.contains('out'));live.slice(0,-2).forEach(x=>{clearInterval(x.tick);x.remove()});
+  setTimeout(()=>drop(c),ms);layout();
+ };
+ showMessage=function(t){
+  if(/terbuka!$/i.test(t)||/^Ditemukan: Kunci [^•]*$/i.test(t))return; // sudah ada kartu kunci/pintu
+  feedCard('info','#63c7ff','',/^Ditemukan|berhasil/i.test(t)?'BERHASIL':'INFO',t,3000);
+ };
+ const seen=new Map(),carded=new Set(); // waktu pertama terdeteksi & yang sudah diberi kartu
+ const pending=()=>monsters.map((m,i)=>({i,end:Number(m.hiddenUntil),dead:m.eliminated})).filter(o=>o.dead&&o.end>Date.now()&&o.end-Date.now()<=30000);
+ const oldCard=monsterCard;
+ monsterCard=function(msg,ms){
+  if(!String(msg).toUpperCase().includes('30 DETIK'))return oldCard(msg,ms);
+  const o=pending().find(o=>!carded.has(o.i+':'+o.end));if(!o)return;
+  carded.add(o.i+':'+o.end);seen.set(o.i+':'+o.end,Date.now());
+  feedCard('soon','#ffae2b','','MONSTER '+(o.i+1)+' AKAN KEMBALI','Cari tempat aman!',5000,o.end);
+ };
+ const box=document.createElement('div');box.id='cd';document.body.appendChild(box);
+ const shown=e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(e).visibility!=='hidden'?r:null};
+ function layout(){
+  const W=innerWidth,H=innerHeight,btn=[...document.querySelectorAll('button')].filter(b=>!b.closest('#finish,#welcome,#cd')).map(shown).filter(Boolean);
+  // kartu atas: turun ke bawah tombol yang ada di area atas-tengah
+  const fw=Math.min(360,W*.9),l=(W-fw)/2,top=Math.max(8,...btn.filter(r=>r.top<H*.22&&r.right>l&&r.left<l+fw).map(r=>r.bottom+8));
+  feed.style.top=top+'px';
+  const danger=warn.style.display==='block';document.body.classList.toggle('danger',danger);
+  const wm=warn.querySelector('.wm');if(danger)wm.style.top=Math.max(H*.21,feed.getBoundingClientRect().bottom+10)+'px';
+  // countdown: di atas tombol interaksi; bila ruang sempit, di sebelah kirinya
+  const act=[...document.querySelectorAll('#interactionActions button,#interactBtn')].map(shown).filter(Boolean);
+  const low=btn.filter(r=>r.right>W*.65&&r.top>H*.6);
+  const all=act.concat(low);let right=12,bottom=14;
+  if(all.length){const t=Math.min(...all.map(r=>r.top));if(t>H*.35)bottom=H-t+8;else right=W-Math.min(...all.map(r=>r.left))+8}
+  box.style.right=right+'px';box.style.bottom=bottom+'px';
+ }
+ setInterval(()=>{
+  const now=Date.now(),keep=new Set();
+  for(const o of pending()){
+   const id=o.i+':'+o.end;if(!seen.has(id))seen.set(id,now);
+   if(now-seen.get(id)<5000)continue;keep.add(id);
+   let c=box.querySelector(`[data-id="${id}"]`);
+   if(!c){c=document.createElement('div');c.className='cdc';c.dataset.id=id;c.innerHTML=`<i><b></b></i><span>MONSTER ${o.i+1}<br>muncul lagi</span>`;box.appendChild(c)}
+   const s=Math.ceil((o.end-now)/1000);c.querySelector('b').textContent=s;c.querySelector('i').style.setProperty('--p',s/30*100+'%');c.classList.toggle('hot',s<=10);
+  }
+  [...box.children].forEach(c=>{if(!keep.has(c.dataset.id))c.remove()});
+  layout();
+ },200);
+}
 </script>
 </body>
 </html>

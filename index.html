@@ -395,7 +395,7 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
-<div id="onlinePanel"><div class="intro"><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
+<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.</p></div></div>
 <script type="module">
@@ -458,7 +458,7 @@ function updateRemote(payload){
 function showOnlineWelcome(){welcomeActive=false;welcomePending=true;welcomeDelay=.15;welcomeTransition=false;welcomePaused=false;welcomeRemaining=5;document.body.classList.add('intro-active');const w=document.getElementById('welcome');w.style.display='none';w.classList.remove('fading');document.getElementById('learnBtn').textContent='PELAJARI'}
 function expireOnlineRoom(){if(expiryHandled||!online||onlineRoom?.status!=='waiting')return;expiryHandled=true;showMessage('Kode permainan kedaluwarsa. Semua pemain dikembalikan ke lobi.');leaveOnline(false).then(()=>{document.getElementById('finish').style.display='none';document.getElementById('onlinePanel').style.display='none';document.getElementById('start').style.display='flex';document.body.classList.remove('intro-active')})}
 function showSharedGameOver(){if(endStateHandled)return;endStateHandled=true;won=true;document.getElementById('monsterWarning').style.display='none';const scare=document.getElementById('jumpscare');scare.classList.remove('show');void scare.offsetWidth;scare.classList.add('show');playMazeEventSfx('jumpscare');setTimeout(()=>{scare.classList.remove('show');document.getElementById('finishText').textContent='GAME OVER! Salah satu pemain tertangkap monster.';document.getElementById('finish').style.display='flex'},1450)}
-function showSharedWin(){if(endStateHandled)return;endStateHandled=true;won=true;document.getElementById('finishText').textContent='🏆 Semua pemain berhasil keluar!';document.getElementById('finish').style.display='flex'}
+function showSharedWin(){winEnding(false)}
 function applySharedState(row){if(!row)return;const previousStatus=onlineRoom?.status;onlineRoom=row;roomExpiresAt=new Date(row.expires_at).getTime();if(row.status==='playing'&&previousStatus==='waiting')showOnlineWelcome();if(row.status==='playing')clearBarrier();if(row.status==='finished')showSharedWin();if(row.status==='gameover')showSharedGameOver();
  const keys=row.keys||[];for(const k of keys){keysOwned.add(k);sharedKeys.add(k)}doors.forEach(d=>{if((row.unlocked||[]).includes(keyAt(d.x,d.z))){d.unlocked=true;d.mesh.visible=false}});if(Array.isArray(row.drawers_state)){row.drawers_state.forEach((st,i)=>{const d=drawers[i];if(!d||!st)return;d.wasOpened=!!st.opened;d.checked=!!st.checked;d.collected=!!st.collected;d.opened=!!st.opened;if(d.opened){d.front.position.copy(d.frontHome);d.front.position.z-=.55;}else d.front.position.copy(d.frontHome);});}const powered=new Set(row.powered_lamps||[]);wallLamps.forEach((l,i)=>{if(powered.has(i)){l.powered=true;l.light.intensity=16;l.bulb.material.color.setHex(0xffe3a6);l.bulb.material.emissive.setHex(0xffb84d);l.bulb.material.emissiveIntensity=4;}});if(!isBrain()&&performance.now()-lastBrainState>4000&&Array.isArray(row.monster_state)){row.monster_state.forEach((m,i)=>{const local=monsters[i];if(!local||!m) return;local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.group.visible=!local.eliminated&&Date.now()>=local.hiddenUntil;local.aggroTargetId=m.aggroTargetId||null;});}for(const cell of (row.explored||[])){explored.add(cell);sharedExplored.add(cell)}updateKeys();drawMap();if(row.status==='waiting')makeBarrier();else clearBarrier();refreshOnlineInfo()}
 async function writeRoom(patch){if(!online||!roomCode)return;const {error}=await supabase.from('maze_rooms').update({...patch,updated_at:new Date().toISOString()}).eq('code',roomCode);if(error)console.warn('Room sync:',error.message)}
@@ -1627,6 +1627,7 @@ function adaptQuality(now){
 }
 function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let dt=Math.min((now-last)/1000,.05);bgmTick+=(now-last)/1000;last=now;if(bgmTick>.2){updateMazeBgm(bgmTick);bgmTick=0;}
  if(spawnAECAnimation){const a=spawnAECAnimation;a.elapsed=(a.elapsed+dt)%6;const fadeIn=a.elapsed<3;const progress=fadeIn?a.elapsed/3:1-(a.elapsed-3)/3;a.material.opacity=Math.max(0,Math.min(1,progress));const rv=fadeIn?Math.round(Math.min(1,a.elapsed/2.35)*12)/12:1,sp=cellPos(1,1);if(rv!==a.last&&Math.hypot(camera.position.x-sp.x,camera.position.z-sp.z)<12){a.last=rv;a.paint(rv)}}
+ if(lobbyFrame(now,dt))return;
  if(cine)cine(now);
  if(welcomePending&&!cine){welcomeDelay-=dt;if(welcomeDelay<=0){welcomePending=false;welcomeActive=true;welcomeRemaining=5;welcomeLast=now;const w=document.getElementById('welcome');w.style.display='flex';w.classList.remove('fading');playMazeEventSfx('aec');}}
  if(welcomeActive&&!cine){
@@ -1662,7 +1663,7 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   const labels={drawer:o=>o.opened?'📥 TUTUP LACI':'🗄️ BUKA LACI',door:()=> '🔓 BUKA PINTU',lamp:()=> '💡 NYALAKAN LAMPU',chest:()=> '🎁 LOOTING',item:o=>'🖐️ AMBIL '+o.name,pc:o=>o.opened?'🖥️ BUKA KOMPUTER':'🖥️ NYALAKAN KOMPUTER',router:o=>o.opened?'📴 MATIKAN ROUTER':'📶 NYALAKAN ROUTER',pcoff:()=> '⏻ MATIKAN KOMPUTER',gen:()=> ['⛽ ISI BENSIN','⚙️ NYALAKAN GENERATOR','⚙️ CEK GENERATOR'][genStage()],lever:o=>o.opened?'⚡ TUAS LISTRIK: OFF':'⚡ TUAS LISTRIK: ON',tv:o=>o.opened?'📺 MATIKAN TV':'📺 NYALAKAN TV'};
   if(actions.dataset.signature!==actionSignature){actions.replaceChildren();actions.dataset.signature=actionSignature;nearby.sort((a,b)=>a.dist-b.dist).forEach(o=>{const b=document.createElement('button');b.textContent=labels[o.kind](o.data);b.style.pointerEvents='auto';b.onclick=e=>{e.preventDefault();e.stopPropagation();nearest=o;interact()};actions.appendChild(b)})}
   let ib=document.getElementById('interactBtn');ib.style.display='none';
-  let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){escapeCine(exit,()=>{if(online){writeRoom({status:'finished'}).then(()=>roomChannel?.send({type:'broadcast',event:'state',payload:{won:true}}));showSharedWin()}else{document.getElementById('finishText').textContent='🏆 MAP '+mapNo+' / 100 selesai. Tekan tombol untuk memilih map acak baru.';document.getElementById('finish').style.display='flex';}});}
+  let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){winEnding(true);}
   if(now-revealTick>150){revealTick=now;revealMap();}mapTick+=dt;if(mapTick>.5){drawMap();mapTick=0}if(online){netTick+=dt;if(netTick>.1){netTick=0;roomChannel?.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}});}if(false){lastMonsterSync=now;const monster_state=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));roomChannel?.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state}});queueMonsterStateWrite();}if(onlineRoom?.status==='playing'&&now-lastRoomWrite>3500){lastRoomWrite=now;(async()=>{const {data}=await supabase.from('maze_rooms').select('explored').eq('code',roomCode).single();const union=[...new Set([...(data?.explored||[]),...sharedExplored,...explored])];sharedExplored=new Set(union);await writeRoom({explored:union});})();}}
  }
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
@@ -1717,6 +1718,104 @@ function escapeCine(exit,finish){
   $('cineText').textContent=t<2.6?'Pintu keluar terbuka…':t<4.6?'Cahaya! Aku bisa merasakannya.':'Aku bebas.';
  },()=>{m.visible=false;scene.remove(glow);glow.material.dispose();$('flashW').style.opacity=0;finish()});
 }
+// ===== akhir cerita: cahaya -> gelap -> terbangun -> catatan terakhir =====
+const finalNote='Sejarah cerita Dewi Sandra dikatakan Dewi Sandra dan kedua temannya memiliki konflik khusus yang berkaitan dengan asmara.';
+document.head.insertAdjacentHTML('beforeend',`<style>
+#dream{display:none;position:fixed;inset:0;z-index:7;overflow:hidden;background:#0d1017}
+#dreamRoom{position:absolute;left:0;top:0;width:100%;height:200%}
+#dreamRoom i{position:absolute;display:block}
+#dreamRoom .atap{left:0;right:0;top:0;height:50%;background:radial-gradient(ellipse 30% 16% at 50% 45%,#f3dfae88,transparent),linear-gradient(#1b2230,#2c3546)}
+#dreamRoom .dinding{left:0;right:0;top:50%;height:34%;background:linear-gradient(#2c3546,#3a4154)}
+#dreamRoom .lantai{left:0;right:0;top:84%;bottom:0;background:linear-gradient(#2a1d16,#140d09)}
+#dreamRoom .jendela{right:9%;top:55%;width:22%;height:17%;background:linear-gradient(#8fb4e8,#e7d7b4);border:6px solid #1c140f;box-shadow:0 0 50px #9fc0ee77}
+#dreamRoom .kasur{left:-5%;right:-5%;top:90%;bottom:0;background:linear-gradient(#77819a,#3b4256);border-radius:45% 45% 0 0/30% 30% 0 0}
+#finalNote{display:none;position:fixed;inset:0;z-index:11;background:#0004;perspective:900px;align-items:center;justify-content:center;padding:14px;touch-action:pan-y}
+#finalNote>div{max-width:460px;max-height:88vh;overflow:auto;touch-action:pan-y;background:linear-gradient(160deg,#f1e2bb,#cdb47c);border-radius:4px;box-shadow:0 30px 60px #000c;padding:20px 26px;font:17px/1.6 Georgia,serif;color:#2a1a0a;text-align:center;animation:noteIn 1.4s ease-out both}
+@keyframes noteIn{from{opacity:0;transform:translateY(90px) rotateX(55deg) scale(.55)}to{opacity:1;transform:none}}
+#finalNote h3{margin:0 0 10px;color:#7a140c}
+#finalNote p{white-space:pre-line;margin:0 0 14px}
+#finalNote button{display:block;margin:0 auto;padding:10px 22px;border-radius:6px;border:1px solid #a98545;background:#3a2a12;color:#fbeed2;font:700 15px Georgia,serif}
+</style>`);
+document.body.insertAdjacentHTML('beforeend','<div id="dream"><div id="dreamRoom"><i class="atap"></i><i class="dinding"></i><i class="lantai"></i><i class="jendela"></i><i class="kasur"></i></div></div><div id="finalNote" role="dialog" aria-label="Catatan terakhir"><div><h3>Catatan Terakhir: Sejarah Dewi Sandra</h3><p></p><button id="finalClose">Tutup catatan</button></div></div>');
+function dreamCine(done){
+ $('dream').style.display='block';lids(0);$('flashW').style.opacity=1;
+ startCine(12,t=>{
+  $('dreamRoom').style.transform=`translateY(${-50*ease((t-7.4)/2)}%)`; // dari menatap langit-langit ke duduk
+  $('flashW').style.opacity=1-ease(t/2.5);
+  lids(keys(t,[[0,0],[3.2,0],[4.2,.3],[4.8,0],[5.6,.65],[6.1,.08],[7.4,1],[12,1]]));
+  $('cineText').textContent=t<9.2?'':'“Apa tadi itu… mimpi?”';
+ },()=>{$('flashW').style.opacity=0;lids(1);$('dreamRoom').style.transform='translateY(-50%)';done()});
+}
+function showFinalNote(done){
+ const box=$('finalNote');box.querySelector('p').textContent=finalNote;box.style.display='flex';box.firstChild.scrollTop=0;
+ $('finalClose').onclick=()=>{box.style.display='none';$('dream').style.display='none';done()};
+}
+// opener=true: pemain ini yang mencapai pintu; false: ikut karena pemain lain
+function winEnding(opener){
+ const exit=doors.find(d=>d.exit),multi=online;
+ if(multi){if(endStateHandled)return;endStateHandled=true}
+ if(cine)$('skipCine').onclick();
+ won=true;
+ if(multi&&opener){roomChannel?.send({type:'broadcast',event:'state',payload:{won:true}});writeRoom({status:'finished'})}
+ $('readBox').style.display='none';$('readBtn').style.display='none';$('finish').style.display='none';
+ if(!opener){ // pindahkan pandangan ke depan pintu keluar
+  const ep=cellPos(exit.x,exit.z),n=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>[exit.x+x,exit.z+z]).find(([x,z])=>grid[z]?.[x]!==undefined&&grid[z][x]!==1);
+  if(n){const p=cellPos(...n);camera.position.set(p.x,1.65,p.z);yaw=Math.atan2(p.x-ep.x,p.z-ep.z);pitch=0;camera.rotation.order='YXZ';camera.rotation.set(0,yaw,0)}
+ }
+ const text=multi?'🏆 Semua pemain berhasil keluar!':'🏆 MAP '+mapNo+' / 100 selesai. Tekan tombol untuk memilih map acak baru.';
+ escapeCine(exit,()=>dreamCine(()=>showFinalNote(()=>{$('finishText').textContent=text;$('finish').style.display='flex'})));
+}
+// ===== lobi online: tampilan isi game =====
+document.head.insertAdjacentHTML('beforeend',`<style>
+#onlinePanel{background:linear-gradient(90deg,#000c,#0002 45%,#0006)!important;align-items:center!important;justify-content:space-between!important;gap:18px;padding:max(12px,env(safe-area-inset-top)) 4vw;box-sizing:border-box}
+.lb-hero{position:relative;z-index:1;align-self:stretch;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:left;text-shadow:0 2px 12px #000;color:#f3e6cc;font-family:Georgia,serif}
+.lb-aec{display:flex;align-items:center;gap:10px}.lb-aec b{font-size:22px;letter-spacing:.3em;padding:3px 6px 3px 12px;border:2px solid #c9a35a;color:#ffe3a0}
+.lb-hero h1{margin:10px 0;font-size:clamp(34px,8vw,88px);line-height:.95;color:#f7f1e4;text-shadow:0 0 24px #a3151599,0 4px 0 #000}
+.lb-hero h1 em{display:block;font-style:normal;color:#ffd447;font-size:1.35em}
+.lb-hero p{margin:0 0 14px;font-size:15px}
+#lbCap{align-self:flex-start;border-left:3px solid #ffd447;background:#000a;padding:8px 14px;font-size:14px;min-height:20px}
+#onlinePanel .intro{position:relative;z-index:1;flex:0 0 min(350px,46vw);background:#0a0d12e6!important}
+@media(max-width:640px){#onlinePanel{flex-direction:column;overflow:auto}.lb-hero{flex:0 0 auto;align-self:center}#onlinePanel .intro{flex:0 0 auto;width:100%}}
+</style>`);
+let lobby=null;
+const lobbyCaps=['👹 Sosok misterius berkeliaran di lorong','🗝️ Cari kunci berwarna di laci','🚪 Buka ruangan terkunci, temukan pintu keluar','🔦 Cahaya kuning mengusir monster','📜 Bongkar sejarah Dewi Sandra','👥 Jelajahi bersama sampai 4 pemain'];
+function lobbyFrame(now,dt){
+ const on=$('onlinePanel').style.display==='flex';
+ if(!on){if(lobby){scene.remove(lobby.m);ambient.intensity=lobby.amb;flashlight.visible=false;lobby=null}return false}
+ const free=(x,z)=>grid[z]?.[x]!==undefined&&grid[z][x]!==1&&!doors.some(d=>d.x===x&&d.z===z);
+ if(!lobby){
+  lobby={amb:ambient.intensity,path:[[1,1]],t:0,yaw:null,cull:0,time:0,m:makeMonster()};
+  scene.add(lobby.m);renderer.domElement.style.display='block';
+ }
+ const L=lobby,p=L.path;
+ while(p.length<6){
+  const [x,z]=p.at(-1),prev=p.at(-2);
+  let n=[[x+1,z],[x,z+1],[x-1,z],[x,z-1]].filter(([a,b])=>free(a,b));
+  const f=n.filter(([a,b])=>!prev||a!==prev[0]||b!==prev[1]);if(f.length)n=f;
+  p.push(n.length?n[Math.floor(Math.random()*n.length)]:[x,z]);
+ }
+ L.t+=dt*.55;L.time+=dt;if(L.t>=1){L.t-=1;p.shift()}
+ const a=cellPos(...p[0]),b=cellPos(...(p[1]||p[0]));
+ camera.position.set(a.x+(b.x-a.x)*L.t,1.65,a.z+(b.z-a.z)*L.t);
+ const want=Math.atan2(a.x-b.x,a.z-b.z);
+ L.yaw=L.yaw===null?want:L.yaw+Math.atan2(Math.sin(want-L.yaw),Math.cos(want-L.yaw))*Math.min(1,dt*3);
+ camera.rotation.order='YXZ';camera.rotation.set(0,L.yaw,0);
+ const mp=cellPos(...p[Math.min(3,p.length-1)]);L.m.visible=true;L.m.position.set(mp.x,0,mp.z);L.m.rotation.y=Math.atan2(camera.position.x-mp.x,camera.position.z-mp.z);
+ ambient.intensity=.8;flashlight.visible=true;flashlight.position.copy(camera.position);
+ flashlight.target.position.set(camera.position.x-Math.sin(L.yaw)*8,1.3,camera.position.z-Math.cos(L.yaw)*8);flashlight.target.updateMatrixWorld();
+ if(now-L.cull>200){L.cull=now;refreshScene()}
+ const cap=lobbyCaps[Math.floor(L.time/3.5)%lobbyCaps.length];if($('lbCap').textContent!==cap)$('lbCap').textContent=cap;
+ renderer.render(scene,camera);return true;
+}
+document.head.insertAdjacentHTML('beforeend','<style>#onlinePanel .lb-aec{display:block;text-align:right;font:700 13px Georgia,serif;letter-spacing:.08em;color:#ffd447;margin:0 0 6px}</style>');
+// masuk lobi = layar penuh (harus dipicu ketukan pemain)
+function goFullscreen(){
+ const el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!req||document.fullscreenElement||document.webkitFullscreenElement)return;
+ try{Promise.resolve(req.call(el)).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}
+}
+$('playBtn').addEventListener('click',goFullscreen);
+$('onlinePanel').addEventListener('click',e=>{if(e.target.closest('button'))goFullscreen()});
 // --- papan tulisan yang jelas ---
 function signTexture(title,text){
  const W=1024,H=800,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');

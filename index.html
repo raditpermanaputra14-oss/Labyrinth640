@@ -1976,7 +1976,10 @@ function monsterCard(msg,ms){
  else if(u.includes('SPAWN'))feedCard('born','#ff3b30','👹','MONSTER MUNCUL!','Sosok itu berkeliaran lagi',4500);
  else feedCard('soon','#ffd23f','⚠️','PERINGATAN',String(msg),ms||3500);
 }
-showMonsterNotice=(msg,ms)=>monsterCard(msg,ms);
+showMonsterNotice=(msg,ms)=>{
+ baseNotice(msg,ms||3500); // memutar bunyi monster yang lama (dikalahkan, 30 detik, spawn); kotak lamanya disembunyikan
+ monsterCard(msg,ms);
+};
 function announce(kind,color){
  const e={kind,color,nickname:nickname||'Pemain'};gameEventCard(e);
  if(online)roomChannel?.send({type:'broadcast',event:'feed',payload:e});

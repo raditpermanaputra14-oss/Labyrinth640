@@ -3201,16 +3201,11 @@ body.cine #feed,body.cine #cd,body.intro-active #feed,body.intro-active #cd{visi
 @keyframes cdHot{to{transform:scale(1.07)}}
 body #monsterWarning{z-index:13!important;overflow:hidden}
 body #jumpscare.show{z-index:40!important}
-#monsterWarning .flash{position:absolute;inset:0;background:#c80000;opacity:0;animation:eyeFlash .6s ease-out}
-#monsterWarning .scan{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 3px,#3a000030 3px 5px);animation:scan .4s linear infinite}
 #monsterWarning .wm{z-index:2}
-@keyframes eyeFlash{0%{opacity:.6}100%{opacity:0}}
-@keyframes scan{to{transform:translateY(5px)}}
-@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc,#monsterWarning .flash,#monsterWarning .scan{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc{animation:none!important}}
 </style>`);
 {
  const warn=document.getElementById('monsterWarning'),feed=document.getElementById('feed');
- warn.insertAdjacentHTML('afterbegin',`<div class="flash"></div><div class="scan"></div>`);
  // prioritas warna kemunculan bahaya
  const I={
   key:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="6.5" fill="${c}44"/><circle cx="10" cy="11" r="1.8"/><path d="M15 16l12 12M22 23l4-4M26 27l3-3"/></svg>`,
@@ -3272,6 +3267,77 @@ body #jumpscare.show{z-index:40!important}
   [...box.children].forEach(c=>{if(!keep.has(c.dataset.id))c.remove()});
   layout();
  },200);
+}
+
+// ===== kontak & kotak masuk =====
+{
+ const mail='mailto:indonesiamerdeka0003@gmail.com?subject='+encodeURIComponent('Survei Pemain - LABIRIN 640 versi 1.0')+'&body='+encodeURIComponent('Nama/Nickname:\nJenis HP:\nMasalah yang dialami:\nSaran:\n');
+ document.head.insertAdjacentHTML('beforeend',`<style>
+.lb-kontak{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.lb-kontak>*{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;margin:0;width:auto;min-width:172px;box-sizing:border-box;padding:8px 16px 8px 9px;border-radius:12px;border:1px solid #e2bd6c;text-align:left;text-decoration:none;text-shadow:none;cursor:pointer;color:#fff3cf;box-shadow:0 4px 0 #000a,0 8px 18px #000b,inset 0 1px 0 #ffffff33;transition:transform .12s,filter .12s}
+.lb-kontak a{background:linear-gradient(#8e2119,#3d0806)}
+.lb-kontak button{background:linear-gradient(#24557a,#0a1c30)}
+.lb-kontak i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(#ffe9a8,#c58f2c);box-shadow:inset 0 -2px 4px #0006}
+.lb-kontak svg{width:20px;height:20px;fill:none;stroke:#2a1600;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lb-kontak b{display:block;font:800 13px system-ui;letter-spacing:.09em}
+.lb-kontak small{display:block;font:500 11px system-ui;opacity:.8;margin-top:2px}
+.lb-kontak>*:hover{filter:brightness(1.15)}
+.lb-kontak>*:active{transform:translateY(3px);box-shadow:0 1px 0 #000a,inset 0 1px 0 #ffffff33}
+#inbox{display:none;position:fixed;inset:0;z-index:60;background:#000d;align-items:center;justify-content:center;font-family:system-ui;color:#f3e6cc}
+#inbox .box{display:flex;flex-direction:column;width:min(480px,94vw);height:min(560px,92vh);height:min(560px,92dvh);background:#0a0d12;border:1px solid #8a6a30;border-radius:8px;padding:10px;box-sizing:border-box;gap:8px}
+#inbox button{font:700 13px system-ui;color:#ffe3a0;background:#263447;border:1px solid #6d5630;border-radius:6px;padding:8px 12px;margin:0;width:auto;cursor:pointer}
+#inbox .tabs{display:flex;gap:6px}#inbox .tabs button{flex:1}#inbox .tabs button.on{background:#c9a35a;color:#120c02}
+#inbox .page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#inbox input,#inbox textarea{flex:none;width:100%;box-sizing:border-box;font:16px system-ui;color:#fff;background:#04070b;border:1px solid #6d5630;border-radius:6px;padding:9px;margin:0;text-align:left;user-select:text;-webkit-user-select:text}
+#inbox textarea{min-height:80px;resize:vertical}
+#inbox .msg{border:1px solid #3a3224;border-radius:6px;padding:8px;background:#10151d}
+#inbox .msg b{color:#ffd447}#inbox .msg p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#inbox .msg small{display:block;color:#9fb0c6;font-size:11px}#inbox .msg button{margin-top:6px;padding:4px 10px}
+#ibStatus{min-height:18px;font-size:13px;color:#ffb4aa}
+</style>`);
+ document.querySelector('.lb-hero').insertAdjacentHTML('beforeend',`<div class="lb-kontak"><a href="${mail}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg></i><span><b>KONTAK KAMI</b><small>Survei & lapor masalah</small></span></a><button id="inboxBtn" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1H10l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M8 9.5h8M8 13h5"/></svg></i><span><b>PESAN INBOX</b><small>Baca & kirim pesan</small></span></button></div>`);
+ document.body.insertAdjacentHTML('beforeend',`<div id="inbox" role="dialog" aria-label="Pesan inbox"><div class="box">
+<div class="tabs"><button type="button" data-tab="Pesan">PESAN</button><button type="button" data-tab="Kirim">PENGIRIM</button><button type="button" id="ibClose" style="flex:0">✕</button></div>
+<div class="page" id="ibPesan"><input id="ibDelPass" type="password" inputmode="numeric" placeholder="Kata sandi (hanya untuk menghapus)" autocomplete="off"><div id="ibList"></div></div>
+<div class="page" id="ibKirim"><input id="ibName" maxlength="18" placeholder="Nama pengirim"><textarea id="ibText" maxlength="500" placeholder="Tulis pesan (maks. 500 huruf)"></textarea><input id="ibPass" type="password" inputmode="numeric" placeholder="Kata sandi" autocomplete="off"><button type="button" id="ibSend">KIRIM PESAN</button></div>
+<div id="ibStatus" aria-live="polite"></div></div></div>`);
+ const q=id=>document.getElementById(id),box=q('inbox');let timer=0,last='';
+ const status=t=>q('ibStatus').textContent=t;
+ const fail=e=>/sandi salah/i.test(e.message)?'Kata sandi salah.':/maze_messages|kirim_pesan|hapus_pesan|schema cache/i.test(e.message)?'Inbox belum disiapkan di server.':'Gagal terhubung. Cek internet lalu coba lagi.';
+ const time=(d,z)=>new Intl.DateTimeFormat('id-ID',{timeZone:z,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(d);
+ const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+ async function load(){
+  const {data,error}=await supabase.from('maze_messages').select('id,sender,message,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error){status(fail(error));return}
+  const now=JSON.stringify(data);if(now===last)return;last=now;
+  q('ibList').replaceChildren(...(data.length?data.map(m=>{
+   const c=el('div',''),d=new Date(m.created_at),del=el('button','Hapus');c.className='msg';del.type='button';
+   del.onclick=async()=>{
+    const pass=q('ibDelPass').value;if(!pass){status('Isi kata sandi di atas untuk menghapus.');q('ibDelPass').focus();return}
+    if(!confirm('Hapus pesan ini untuk semua pemain?'))return;
+    del.disabled=true;const {error}=await supabase.rpc('hapus_pesan',{p_sandi:pass,p_id:m.id});del.disabled=false;
+    if(error){status(fail(error));return}status('Pesan dihapus.');load();
+   };
+   c.append(el('b',m.sender),el('p',m.message),el('small',time(d,'Asia/Jakarta')+' WIB'),el('small',time(d,'UTC')+' UTC'),del);return c;
+  }):[el('div','Belum ada pesan.')]));
+ }
+ function tab(name){
+  for(const n of ['Pesan','Kirim'])q('ib'+n).style.display=n===name?'flex':'none';
+  box.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));status('');
+  if(name==='Pesan')load();
+ }
+ const close=()=>{box.style.display='none';clearInterval(timer);q('ibPass').value=q('ibDelPass').value=''};
+ q('inboxBtn').onclick=()=>{box.style.display='flex';last='';tab('Pesan');clearInterval(timer);timer=setInterval(load,10000)};
+ q('ibClose').onclick=close;
+ box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+ for(const type of ['keydown','keyup'])box.addEventListener(type,e=>e.stopPropagation());
+ q('ibSend').onclick=async()=>{
+  const name=q('ibName').value.trim(),text=q('ibText').value.trim(),pass=q('ibPass').value;
+  if(!name||!text||!pass){status('Isi nama, pesan, dan kata sandi.');return}
+  q('ibSend').disabled=true;const {error}=await supabase.rpc('kirim_pesan',{p_sandi:pass,p_nama:name,p_pesan:text});q('ibSend').disabled=false;
+  if(error){status(fail(error));return}
+  q('ibText').value='';last='';tab('Pesan');status('Pesan terkirim.');
+ };
 }
 </script>
 </body>

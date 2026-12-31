@@ -471,6 +471,7 @@ function refreshOnlineInfo(){if(!online||!roomCode)return;const sec=roomRemainin
 function makeBarrier(){} // pembatas online diganti pintu otomatis yang terkunci
 function clearBarrier(){if(spawnBarrier){world.remove(spawnBarrier);spawnBarrier.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});spawnBarrier=null}}
 function waitingBarrierBlocks(x,z){if(!waitingHost())return false;const e=spawnEdge();return x>e.x-.45||z>e.z-.45}
+const peerJk=new Map(); // karakter pemain lain yang sudah diketahui
 function createRemote(id,name){
  const g=new THREE.Group();
  const av=makeAvatar(),body=av.torso;g.add(av.g);
@@ -489,7 +490,7 @@ function updateRemote(payload){
  if(!payload||payload.id===playerId)return;
  const g=remotePlayers.get(payload.id)||createRemote(payload.id,payload.nickname||'Pemain');
  const px=Number(payload.x),pz=Number(payload.z);if(Number.isFinite(px)&&Number.isFinite(pz))g.userData.targetPos.set(px,0,pz);
- aturKarakter(g,payload.jk);g.userData.nickname=String(payload.nickname||g.userData.nickname||'Pemain');g.userData.yaw=Number(payload.yaw)||0;g.userData.pitch=Number(payload.pitch)||0;
+ if(payload.jk)peerJk.set(payload.id,payload.jk);aturKarakter(g,peerJk.get(payload.id));g.userData.nickname=String(payload.nickname||g.userData.nickname||'Pemain');g.userData.yaw=Number(payload.yaw)||0;g.userData.pitch=Number(payload.pitch)||0;
  const white=!!(payload.flashOn??payload.flash_on),yellow=!!(payload.yellowOn??payload.yellow_on);
  g.userData.whiteLamp.visible=white;g.userData.whiteLamp.intensity=white?95:0;g.userData.whiteBeam.visible=white;
  g.userData.yellowLamp.visible=yellow;g.userData.yellowLamp.intensity=yellow?95:0;g.userData.yellowBeam.visible=yellow;g.userData.yellowOn=yellow;
@@ -522,7 +523,7 @@ async function joinOrCreate(mode){const nick=document.getElementById('nicknameIn
  const {data:roomData}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).single();applySharedState(roomData);await syncPlayerList();subscribeRoom();refreshOnlineInfo();document.getElementById('onlineError').textContent='';if(!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});
  }catch(err){document.getElementById('onlineError').textContent=err.message||'Gagal terhubung ke permainan.'}}
 async function syncPlayerList(){if(!online)return;const {data,error}=await supabase.from('maze_players').select('*').eq('room_code',roomCode);if(error||!data)return;for(const p of data)if(p.id!==playerId)updateRemote(p)}
-function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(acceptState(payload?.from)&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'feed'},({payload})=>gameEventCard(payload||{})).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'||cctvBlock())unreadMessages++;syncChatSignal()}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver(payload.name);if(payload?.won)showSharedWin()}).on('broadcast',{event:'beam'},({payload})=>onBeam(payload)).on('broadcast',{event:'health'},({payload})=>onHealth(payload)).on('broadcast',{event:'brain'},({payload})=>onBrain(payload)).on('broadcast',{event:'tech'},({payload})=>onTech(payload)).on('broadcast',{event:'live'},({payload})=>onLive(payload)).subscribe();roomChannel.track({id:playerId,nickname});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
+function subscribeRoom(){if(roomChannel)supabase.removeChannel(roomChannel);roomChannel=supabase.channel('maze:'+roomCode,{config:{broadcast:{self:false},presence:{key:playerId}}});roomChannel.on('broadcast',{event:'pos'},({payload})=>updateRemote(payload)).on('broadcast',{event:'monsters'},({payload})=>{if(acceptState(payload?.from)&&Array.isArray(payload?.monster_state))payload.monster_state.forEach((m,i)=>{const local=monsters[i];if(local&&m){local.netTarget=new THREE.Vector3(Number(m.x)||0,0,Number(m.z)||0);local.netYaw=Number(m.yaw)||0;local.group.visible=!m.eliminated;local.eliminated=!!m.eliminated;local.hiddenUntil=Number(m.hiddenUntil)||0;local.aggroTargetId=m.aggroTargetId||null;}});drawMap();}).on('broadcast',{event:'monster-killed'},({payload})=>{if(payload?.nickname)showMonsterNotice(`${payload.nickname} MENGELIMINASI MONSTER`,3000)}).on('broadcast',{event:'state-refresh'},async()=>{const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)}).on('broadcast',{event:'player-left'},({payload})=>{if(payload?.id){const g=remotePlayers.get(payload.id);if(g){remoteGroup.remove(g);g.traverse(o=>{if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayers.delete(payload.id)}}}).on('broadcast',{event:'feed'},({payload})=>gameEventCard(payload||{})).on('broadcast',{event:'chat'},({payload})=>{if(payload?.nickname&&payload?.message){addChatMessage(payload.nickname,payload.message);if(document.getElementById('chatPanel').style.display!=='block'||cctvBlock())unreadMessages++;syncChatSignal()}}).on('broadcast',{event:'state'},({payload})=>{if(payload?.room)applySharedState(payload.room);if(payload?.caught)showSharedGameOver(payload.name);if(payload?.won)showSharedWin()}).on('broadcast',{event:'beam'},({payload})=>onBeam(payload)).on('broadcast',{event:'health'},({payload})=>onHealth(payload)).on('broadcast',{event:'brain'},({payload})=>onBrain(payload)).on('broadcast',{event:'tech'},({payload})=>onTech(payload)).on('broadcast',{event:'live'},({payload})=>onLive(payload)).on('presence',{event:'sync'},()=>{for(const list of Object.values(roomChannel.presenceState()))for(const p of list){if(!p.jk||p.id===playerId)continue;peerJk.set(p.id,p.jk);const g=remotePlayers.get(p.id);if(g)aturKarakter(g,p.jk)}}).subscribe(status=>{if(status==='SUBSCRIBED')roomChannel.track({id:playerId,nickname,jk:window.karakter})});if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(async()=>{if(!online)return;const {data}=await supabase.from('maze_rooms').select('*').eq('code',roomCode).maybeSingle();if(data)applySharedState(data)},2000);}
 async function leaveOnline(show=true){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'player-left',payload:{id:playerId}});if(roomPoll){clearInterval(roomPoll);roomPoll=null;}if(roomChannel){await supabase.removeChannel(roomChannel);roomChannel=null}if(online&&roomCode)await supabase.from('maze_players').delete().eq('id',playerId);online=false;isHost=false;roomCode='';remoteGroup.clear();remotePlayers.clear();document.getElementById('onlineInfo').style.display='none';document.getElementById('hostStart').style.display='none';document.getElementById('chatBtn').style.display='none';document.getElementById('chatPanel').style.display='none';clearBarrier();if(show)showMessage('Keluar dari permainan online.')}
 async function startOnlineGame(){if(!online||!isHost||!onlineRoom)return;startMazeBgmFromUserAction();const {count}=await supabase.from('maze_players').select('*',{count:'exact',head:true}).eq('room_code',roomCode).gt('last_seen',new Date(Date.now()-60000).toISOString());if((count||0)<2){showMessage('Tunggu minimal satu pemain bergabung.');return}await writeRoom({status:'playing'});onlineRoom.status='playing';showOnlineWelcome();roomChannel?.send({type:'broadcast',event:'state',payload:{room:{...onlineRoom,status:'playing'}}});clearBarrier();document.getElementById('hostStart').style.display='none';refreshOnlineInfo();}
 document.getElementById('offlineMode').onclick=()=>{startMazeBgmFromUserAction();document.getElementById('onlinePanel').style.display='none';startRandomGame()};document.getElementById('createOnline').onclick=()=>joinOrCreate('create');document.getElementById('joinOnline').onclick=()=>joinOrCreate('join');document.getElementById('backOnline').onclick=()=>{document.getElementById('onlinePanel').style.display='none';const startScreen=document.getElementById('start');startScreen.style.display='flex';startScreen.style.background='';startScreen.querySelector('.intro').style.visibility='visible'};document.getElementById('hostStart').onclick=startOnlineGame;
@@ -2453,7 +2454,7 @@ const stopped=()=>tech.ep>0&&!anyLive();
 
 // ===== sinkronisasi antar pemain =====
 function sendTech(){if(online&&roomChannel)roomChannel.send({type:'broadcast',event:'tech',payload:{id:playerId,sw:tech.sw,n:nickname,e:tech.ep,l:tech.liveEp,g:[...tech.gear],d:tech.donasi}})}
-function setArm(av,set){av.aR.geometry=hasLight(set)?armTorch:armDown;av.cam.visible=set.has('kamera')}
+function setArm(av,set){const arm=hasLight(set)?armTorch:armDown,u=av.aR.userData;u.asli=arm;u.pink=av.wanita?.visible?geoPink(arm):null;av.aR.geometry=u.pink||arm;av.cam.visible=set.has('kamera')}
 function onTech(p){
  if(!p?.id||p.id===playerId)return;
  const snap=()=>[...SW.map(k=>tech[k]),tech.ep].join(),before=snap(),old={gen:tech.gen,fuel:tech.fuel,lever:tech.lever,router:tech.router,pc:tech.pc,tv:tech.tv};
@@ -2627,7 +2628,7 @@ function renderFeed(p,w,h){
  const lit=wallLamps.filter(l=>l.powered).sort((a,b)=>a.light.position.distanceToSquared(eye)-b.light.position.distanceToSquared(eye));
  lampPool.forEach((l,i)=>{l.intensity=lit[i]?lit[i].light.intensity:0;if(lit[i])l.position.copy(lit[i].light.position)});
  if(p.g)p.g.visible=false;
- if(!p.self){aturKarakter(selfAv.g,window.karakter);selfAv.g.visible=true;selfAv.g.position.set(camera.position.x,0,camera.position.z);selfAv.g.rotation.y=yaw;setArm(selfAv,tech.gear)}
+ if(!p.self){selfAv.g.visible=true;selfAv.g.position.set(camera.position.x,0,camera.position.z);selfAv.g.rotation.y=yaw;setArm(selfAv,tech.gear);aturKarakter(selfAv.g,window.karakter)}
  // render kecil di pojok kanvas utama agar ringan
  const pr=renderer.getPixelRatio(),vw=Math.min(innerWidth,w/pr),vh=Math.min(innerHeight,h/pr);
  renderer.setViewport(0,0,vw,vh);renderer.setScissor(0,0,vw,vh);renderer.setScissorTest(true);
@@ -3256,18 +3257,27 @@ body #feed .fc.born{animation:n2in .6s both,fcShake .4s .6s 3}
 @keyframes n2spark{from{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
 body.danger #feed{transform:translateX(-50%) scale(.82);opacity:.8}
 body.cine #feed,body.cine #cd,body.intro-active #feed,body.intro-active #cd{visibility:hidden}
-#cd{position:fixed;z-index:11;display:flex;flex-direction:row-reverse;flex-wrap:wrap-reverse;gap:6px;max-width:min(300px,60vw);pointer-events:none;font-family:system-ui,sans-serif}
-.cdc{--c:#ffae2b;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:30px;background:#140d08ee;box-shadow:inset 0 0 0 1.5px var(--c),0 0 12px #ffae2b66;color:#fff;animation:cdIn .5s cubic-bezier(.2,1.6,.4,1)}
-.cdc i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),#3a2a18 0)}
-.cdc i b{width:26px;height:26px;border-radius:50%;background:#140d08;display:grid;place-items:center;font:900 13px Georgia,serif;font-style:normal}
-.cdc span{font-size:10px;font-weight:800;line-height:1.25}
-.cdc.hot{--c:#ff3b30;animation:cdHot .5s infinite alternate}
-@keyframes cdIn{from{opacity:0;transform:translate(-30vw,-30vh) scale(1.6)}}
-@keyframes cdHot{to{transform:scale(1.07)}}
+/* peringatan teman dikejar: lapisan di bawah kartu notifikasi (12) dan WASPADA (13) */
+#teman{display:none;position:fixed;z-index:11;left:50%;bottom:12px;transform:translateX(-50%);align-items:center;gap:9px;padding:5px 22px;white-space:nowrap;pointer-events:none;background:linear-gradient(90deg,#0000,#2a1200e6 18%,#2a1200e6 82%,#0000)}
+#teman:before,#teman:after{content:"";position:absolute;left:0;right:0;height:1.5px;background:linear-gradient(90deg,#0000,#ff9a1f,#0000)}
+#teman:before{top:0}#teman:after{bottom:0}
+#teman svg{width:28px;height:18px;flex:none;animation:kedip 2.2s infinite}
+#teman b{display:block;font:900 12px/1.2 Georgia,serif;letter-spacing:.07em;color:#ffe2b8;text-shadow:0 0 8px #ff8a00}
+#teman small{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;font:700 10px system-ui;color:#ffb65c}
+body.cine #teman,body.intro-active #teman{visibility:hidden}
+/* tombol interaksi ringkas */
+body #interactionActions button,body #interactBtn{width:168px;min-width:0;min-height:40px;margin:0;padding:8px 12px;border-radius:10px;border:1px solid #e2b95c99;background:#120e09e0;color:#fbeecb;font:700 12px/1.25 system-ui;letter-spacing:.02em;text-align:left;box-shadow:0 2px 8px #0007}
+/* countdown ringkas, sejajar di atas tombol interaksi */
+#cd{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:168px;pointer-events:none;font-family:system-ui,sans-serif}
+#cd:empty{display:none}
+.cdc{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1px solid #ffffff26;background:#120e09cc;color:#cdbf9f;font:700 10px/1.3 system-ui}
+.cdc b{color:#ffc04d;font:800 12px system-ui;font-variant-numeric:tabular-nums}
+.cdc:only-child{grid-column:1/-1}
+.cdc.hot{border-color:#ff3b30aa}.cdc.hot b{color:#ff5a4f}
 body #monsterWarning{z-index:13!important;overflow:hidden}
 body #jumpscare.show{z-index:40!important}
 #monsterWarning .wm{z-index:2}
-@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,.cdc{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#feed *,#feed .fc,#teman svg{animation:none!important}}
 </style>`);
 {
  const warn=document.getElementById('monsterWarning'),feed=document.getElementById('feed');
@@ -3304,30 +3314,43 @@ body #jumpscare.show{z-index:40!important}
   carded.add(o.i+':'+o.end);seen.set(o.i+':'+o.end,Date.now());
   feedCard('soon','#ffae2b','','MONSTER '+(o.i+1)+' AKAN KEMBALI','Cari tempat aman!',5000,o.end);
  };
- const box=document.createElement('div');box.id='cd';document.body.appendChild(box);
+ const box=document.createElement('div');box.id='cd';document.getElementById('interactionActions').before(box);
  const shown=e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(e).visibility!=='hidden'?r:null};
  function layout(){
   const W=innerWidth,H=innerHeight,btn=[...document.querySelectorAll('button')].filter(b=>!b.closest('#finish,#welcome,#cd')).map(shown).filter(Boolean);
-  // kartu atas: turun ke bawah tombol yang ada di area atas-tengah
+  // WASPADA paling prioritas: tepat di bawah tombol atas; kartu notifikasi menyusul di bawahnya
   const fw=Math.min(360,W*.9),l=(W-fw)/2,top=Math.max(8,...btn.filter(r=>r.top<H*.22&&r.right>l&&r.left<l+fw).map(r=>r.bottom+8));
-  feed.style.top=top+'px';
   const danger=warn.style.display==='block';document.body.classList.toggle('danger',danger);
-  const wm=warn.querySelector('.wm');if(danger)wm.style.top=Math.max(H*.21,feed.getBoundingClientRect().bottom+10)+'px';
-  // countdown: di atas tombol interaksi; bila ruang sempit, di sebelah kirinya
-  const act=[...document.querySelectorAll('#interactionActions button,#interactBtn')].map(shown).filter(Boolean);
-  const low=btn.filter(r=>r.right>W*.65&&r.top>H*.6);
-  const all=act.concat(low);let right=12,bottom=14;
-  if(all.length){const t=Math.min(...all.map(r=>r.top));if(t>H*.35)bottom=H-t+8;else right=W-Math.min(...all.map(r=>r.left))+8}
-  box.style.right=right+'px';box.style.bottom=bottom+'px';
+  const wm=warn.querySelector('.wm');wm.style.top=top+'px';
+  feed.style.top=(danger?top+wm.offsetHeight+8:top)+'px';
  }
- setInterval(()=>{
-  const now=Date.now(),keep=new Set();
+  // peringatan jika teman (bukan diri sendiri) sedang dikejar monster
+  const teman=document.createElement('div');teman.id='teman';teman.setAttribute('role','status');
+  teman.innerHTML='<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20Q32-10 62 20Q32 50 2 20Z" fill="#1a0c00" stroke="#ff9a1f" stroke-width="4"/><circle cx="32" cy="20" r="11" fill="#ff8a00"/><ellipse cx="32" cy="20" rx="3" ry="10" fill="#140800"/></svg><div><b>TEMANMU SEDANG DIKEJAR MONSTER</b><small></small></div>';
+  document.body.appendChild(teman);
+  function cekTeman(){
+   const nama=[];
+   if(online&&started&&!won)for(const [id,g] of remotePlayers){
+    const {x,z}=g.position;
+    if(monsters.some(m=>!m.eliminated&&m.group.visible&&String(m.aggroTargetId||'')===String(id))&&!playerInSafeLightAt(x,z))nama.push(g.userData.nickname||g.userData.name||'Teman');
+   }
+   teman.style.display=nama.length?'flex':'none';
+   if(!nama.length)return;
+   teman.querySelector('small').textContent=nama.join(', ');
+   // cari tempat kosong: di atas tombol yang ada di bawah-tengah (CCTV, baca, mulai)
+   const w=teman.offsetWidth,l=(innerWidth-w)/2;
+   const tombol=[...document.querySelectorAll('#cctvView button,#readBtn,#hostStart')].map(shown).filter(r=>r&&r.right>l&&r.left<l+w&&r.top>innerHeight*.6);
+   teman.style.bottom=(tombol.length?innerHeight-Math.min(...tombol.map(r=>r.top))+10:12)+'px';
+  }
+  setInterval(()=>{
+   cekTeman();
+   const now=Date.now(),keep=new Set();
   for(const o of pending()){
    const id=o.i+':'+o.end;if(!seen.has(id))seen.set(id,now);
    if(now-seen.get(id)<5000)continue;keep.add(id);
    let c=box.querySelector(`[data-id="${id}"]`);
-   if(!c){c=document.createElement('div');c.className='cdc';c.dataset.id=id;c.innerHTML=`<i><b></b></i><span>MONSTER ${o.i+1}<br>muncul lagi</span>`;box.appendChild(c)}
-   const s=Math.ceil((o.end-now)/1000);c.querySelector('b').textContent=s;c.querySelector('i').style.setProperty('--p',s/30*100+'%');c.classList.toggle('hot',s<=10);
+   if(!c){c=document.createElement('div');c.className='cdc';c.dataset.id=id;c.innerHTML=`<span>👹 M${o.i+1}</span><b></b>`;box.appendChild(c)}
+   const s=Math.ceil((o.end-now)/1000);c.querySelector('b').textContent=s+'d';c.classList.toggle('hot',s<=10);
   }
   [...box.children].forEach(c=>{if(!keep.has(c.dataset.id))c.remove()});
   layout();

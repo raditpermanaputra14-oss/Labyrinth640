@@ -353,10 +353,25 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 @media (prefers-reduced-motion:reduce){.lg-ketuk{animation:none}}
 @media (orientation:portrait) and (max-width:900px){#start{display:flex}body:not(.tapped) #rotate{display:none}}
 </style>
-<style id="layar-miring">
-@media (orientation:portrait) and (max-width:900px){
- #start .intro{inset:auto;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
-}
+
+<style id="tambahan12">
+body:has(#finish[style*="flex"]) #monsterWarning{display:none!important}
+section.putus .isi>*{display:none!important}
+section.putus .isi:after{content:"📡 NO CONNECTION";display:block;text-align:center;padding:24px 4px;font-weight:800;color:#ff6a5c}
+#rotasi{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(#2a1c10,#030406 70%);color:#f3e6c8;font-family:Georgia,serif}
+#rotasi button{font:700 18px Georgia,serif;padding:15px 34px;border-radius:12px;border:1px solid #e2bd6c;background:linear-gradient(#8e2119,#3d0806);color:#fff3cf}
+@media (orientation:portrait){body:not(.tapped) #rotasi{display:flex}}
+#masukMenu{position:absolute;z-index:3;top:14px;right:max(18px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:22px}
+#masukMenu>*{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:#ffe3a0;cursor:pointer;min-width:0}
+#masukMenu>*:before{content:"";position:absolute;inset:5px;transform:rotate(45deg);border:2px solid #e2bd6c;background:linear-gradient(135deg,#4a1a10,#120a08);box-shadow:0 0 14px #e9a94a77}
+#masukMenu svg{position:relative;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#trima{display:none;position:fixed;inset:0;z-index:60;background:#000d;align-items:center;justify-content:center;font-family:Georgia,serif;color:#f3e6c8;text-align:center}
+#trima div{border:1px solid #e2bd6c;border-radius:12px;background:#120d0a;padding:14px 28px;max-width:88vw}
+#trima p{margin:8px 0}
+#trima button{padding:7px 22px;border-radius:8px;border:1px solid #e2bd6c;background:#3d0806;color:#fff3cf}
+.lb-jk{display:flex;gap:10px;margin-top:12px}
+.lb-jk button{width:auto;margin:0;padding:8px 18px;border-radius:10px;border:1px solid #6d5630;background:#10151d;color:#f3e6cc;font:800 13px system-ui}
+.lb-jk button[aria-pressed=true]{background:#c9a35a;color:#120c02;border-color:#ffe9a8}
 </style>
 </head>
 <body>
@@ -420,7 +435,7 @@ body .toko-row button{flex:0 0 auto;padding:6px 9px;font-size:11px}.toko-row but
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
-<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.1</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
+<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.2</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.<br>Kalau layar tidak berputar sendiri, buka game di Chrome atau nyalakan rotasi otomatis.</p></div></div>
 <script type="module">
@@ -469,12 +484,12 @@ function createRemote(id,name){
  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthTest:false}));tag.position.y=2.35;tag.scale.set(2.8,.7,1);g.add(tag);
  g.userData={body,legL:av.legL,legR:av.legR,aL:av.aL,aR:av.aR,whiteLamp,yellowLamp,whiteBeam,yellowBeam,targetPos:new THREE.Vector3(),yaw:0,pitch:0,yellowOn:false,name};remoteGroup.add(g);remotePlayers.set(id,g);return g;
 }
-function broadcastMyPosition(){if(!online||!roomChannel)return;roomChannel.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}})}
+function broadcastMyPosition(){if(!online||!roomChannel)return;roomChannel.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,jk:window.karakter,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}})}
 function updateRemote(payload){
  if(!payload||payload.id===playerId)return;
  const g=remotePlayers.get(payload.id)||createRemote(payload.id,payload.nickname||'Pemain');
  const px=Number(payload.x),pz=Number(payload.z);if(Number.isFinite(px)&&Number.isFinite(pz))g.userData.targetPos.set(px,0,pz);
- g.userData.nickname=String(payload.nickname||g.userData.nickname||'Pemain');g.userData.yaw=Number(payload.yaw)||0;g.userData.pitch=Number(payload.pitch)||0;
+ aturKarakter(g,payload.jk);g.userData.nickname=String(payload.nickname||g.userData.nickname||'Pemain');g.userData.yaw=Number(payload.yaw)||0;g.userData.pitch=Number(payload.pitch)||0;
  const white=!!(payload.flashOn??payload.flash_on),yellow=!!(payload.yellowOn??payload.yellow_on);
  g.userData.whiteLamp.visible=white;g.userData.whiteLamp.intensity=white?95:0;g.userData.whiteBeam.visible=white;
  g.userData.yellowLamp.visible=yellow;g.userData.yellowLamp.intensity=yellow?95:0;g.userData.yellowBeam.visible=yellow;g.userData.yellowOn=yellow;
@@ -665,6 +680,24 @@ const torsoGeo=merge([
 const legGeo=merge([limb([0,0,0],[0,-.43,-.01],.095,.07,PANTS),limb([0,-.43,-.01],[0,-.84,0],.07,.055,PANTS),[box(.13,.11,.24),BOOT,[0,-.87,-.04]]]);
 const armDown=merge([[ball(.08),0x315f86],limb([0,0,0],[0,-.3,.02],.07,.055,0x315f86),limb([0,-.3,.02],[0,-.57,-.02],.052,.038,0x315f86),[ball(.047),SKINT,[0,-.62,-.02]]]);
 const armTorch=merge([[ball(.08),0x315f86],limb([0,0,0],[.02,-.27,-.03],.07,.055,0x315f86),limb([.02,-.27,-.03],[-.02,-.27,-.33],.052,.038,0x315f86),[ball(.048),SKINT,[-.02,-.27,-.37]],[cyl(.035,.03,.2,10),IRON,[-.02,-.26,-.42],[-1.57,0,0]],[cyl(.052,.038,.06,10),0xaab2bd,[-.02,-.26,-.54],[-1.57,0,0]]]);
+const cachePink=new WeakMap();
+function geoPink(geo){
+ let h=cachePink.get(geo);if(h)return h;
+ const ganti=[[0x315f86,0xff5fa8],[0x27496a,0xd93d85]].map(p=>p.map(c=>new THREE.Color(c)));
+ let ada=false;h=geo.clone();const c=h.attributes.color;
+ for(let i=0;i<c.count;i++)for(const [a,b] of ganti)if(Math.abs(c.getX(i)-a.r)+Math.abs(c.getY(i)-a.g)+Math.abs(c.getZ(i)-a.b)<.02){c.setXYZ(i,b.r,b.g,b.b);ada=true;break}
+ if(!ada)h=geo;cachePink.set(geo,h);return h;
+}
+function aturKarakter(g,jk){
+ let w=g.userData.wanita;
+ if(!w){w=g.userData.wanita=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}),r=m(0x2a140c);
+  const a=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8,0,Math.PI*2,0,1.7),r);a.position.set(0,1.73,.03);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.5,.08),r);b.position.set(0,1.5,.15);
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.19,.36,.48,14,1,true),m(0x7a1830));c.position.y=.75;
+  w.add(a,b,c);g.add(w)}
+ w.visible=jk==='wanita';
+ g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.color)return;const u=o.userData;if(o.geometry!==u.pink)u.asli=o.geometry;u.pink=jk==='wanita'?geoPink(u.asli):null;o.geometry=u.pink||u.asli});
+}
 function makeAvatar(){
  const g=new THREE.Group(),legL=mk(legGeo,skinMat,-.11,.92,0),legR=mk(legGeo,skinMat,.11,.92,0),aL=mk(armDown,skinMat,-.29,1.44,0),aR=mk(armTorch,skinMat,.29,1.44,0),torso=mk(torsoGeo,new THREE.MeshLambertMaterial({color:0x8a8a8a,vertexColors:true,emissive:0x080808}));
  g.add(torso,legL,legR,aL,aR);return {g,torso,legL,legR,aL,aR};
@@ -680,12 +713,14 @@ const handGeo=merge([
  ...[0,1,2,3].map(i=>limb([.035,-.002-i*.016,-.035-i*.012],[-.035,.008-i*.016,-.05-i*.012],.011,.009,SKINT)),
  [cyl(.027,.027,.19,12),0x3b4049,[0,.02,-.09],[-1.57,0,0]],[cyl(.045,.029,.06,12),0x9aa3ae,[0,.02,-.21],[-1.57,0,0]],[box(.014,.01,.035),0xb03a2e,[0,.05,-.07]],
 ]);
-{const n=handGeo.attributes.normal,c=handGeo.attributes.color;for(let i=0;i<n.count;i++){const k=.22+.5*Math.max(0,n.getX(i)*-.35+n.getY(i)*.8+n.getZ(i)*.45);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}}
+const handPink=geoPink(handGeo).clone(); // lengan pink untuk karakter wanita
+for(const geo of [handGeo,handPink]){const n=geo.attributes.normal,c=geo.attributes.color;for(let i=0;i<n.count;i++){const k=.22+.5*Math.max(0,n.getX(i)*-.35+n.getY(i)*.8+n.getZ(i)*.45);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}}
 const viewHand=mk(handGeo,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true}));
 viewHand.onBeforeRender=r=>r.clearDepth();
 const lens=mk(new THREE.CircleGeometry(.038,12),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true}),0,.02,-.241);
 viewHand.add(lens);viewHand.renderOrder=20;lens.renderOrder=21;viewHand.position.set(.2,-.14,-.36);viewHand.rotation.y=.12;camera.add(viewHand);scene.add(camera);
 function animateHand(t,moving){
+ viewHand.geometry=window.karakter==='wanita'?handPink:handGeo;
  viewHand.visible=started&&!won&&hasLight(tech.gear);viewHand.position.y=-.14+(moving?Math.sin(t*.011)*.008:Math.sin(t*.002)*.002);
  const y=yellowFlashlight.visible,on=y||flashlight.visible;lens.material.color.setHex(on?(y?0xffd84a:0xffffff):0x39424d);
 }
@@ -1690,7 +1725,7 @@ function animate(now){requestAnimationFrame(animate);if(now-last<31)return;let d
   if(actions.dataset.signature!==actionSignature){actions.replaceChildren();actions.dataset.signature=actionSignature;nearby.sort((a,b)=>a.dist-b.dist).forEach(o=>{const b=document.createElement('button');b.textContent=labels[o.kind](o.data);b.style.pointerEvents='auto';b.onclick=e=>{e.preventDefault();e.stopPropagation();nearest=o;interact()};actions.appendChild(b)})}
   let ib=document.getElementById('interactBtn');ib.style.display='none';
   let exit=doors.find(d=>d.exit);let ep=cellPos(exit.x,exit.z);if(exit.unlocked&&Math.hypot(camera.position.x-ep.x,camera.position.z-ep.z)<3.6){winEnding(true);}
-  if(now-revealTick>150){revealTick=now;revealMap();}mapTick+=dt;if(mapTick>.5){drawMap();mapTick=0}if(online){netTick+=dt;if(netTick>.1){netTick=0;roomChannel?.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}});}if(false){lastMonsterSync=now;const monster_state=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));roomChannel?.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state}});queueMonsterStateWrite();}if(onlineRoom?.status==='playing'&&now-lastRoomWrite>3500){lastRoomWrite=now;(async()=>{const {data}=await supabase.from('maze_rooms').select('explored').eq('code',roomCode).single();const union=[...new Set([...(data?.explored||[]),...sharedExplored,...explored])];sharedExplored=new Set(union);await writeRoom({explored:union});})();}}
+  if(now-revealTick>150){revealTick=now;revealMap();}mapTick+=dt;if(mapTick>.5){drawMap();mapTick=0}if(online){netTick+=dt;if(netTick>.1){netTick=0;roomChannel?.send({type:'broadcast',event:'pos',payload:{id:playerId,nickname,x:camera.position.x,z:camera.position.z,jk:window.karakter,yaw,pitch,flashOn:flashOn&&whiteCharge>0,yellowOn:yellowOn&&yellowCharge>0}});}if(false){lastMonsterSync=now;const monster_state=monsters.map(m=>({x:m.group.position.x,z:m.group.position.z,yaw:m.group.rotation.y,eliminated:!!m.eliminated,hiddenUntil:Number(m.hiddenUntil)||0,aggroTargetId:m.aggroTargetId||null}));roomChannel?.send({type:'broadcast',event:'monsters',payload:{from:playerId,monster_state}});queueMonsterStateWrite();}if(onlineRoom?.status==='playing'&&now-lastRoomWrite>3500){lastRoomWrite=now;(async()=>{const {data}=await supabase.from('maze_rooms').select('explored').eq('code',roomCode).single();const union=[...new Set([...(data?.explored||[]),...sharedExplored,...explored])];sharedExplored=new Set(union);await writeRoom({explored:union});})();}}
  }
  if(online){if(now-lastHeartbeat>5000){lastHeartbeat=now;supabase.from('maze_players').update({last_seen:new Date().toISOString(),x:camera.position.x,z:camera.position.z,yaw,pitch,flash_on:flashOn&&whiteCharge>0}).eq('id',playerId).then(({error})=>{if(error)console.warn('Heartbeat pemain:',error.message)});refreshOnlineInfo();syncPlayerList()}if(roomRemaining()<=0&&onlineRoom?.status==='waiting')expireOnlineRoom();if(isHost&&onlineRoom?.status==='waiting'){const count=remotePlayers.size+1;document.getElementById('hostStart').style.display=count>1?'block':'none';document.getElementById('hostStart').disabled=count<2}}
  for(const g of remotePlayers.values()){const alpha=1-Math.exp(-12*dt);g.userData.pitchS=(g.userData.pitchS??g.userData.pitch)+(g.userData.pitch-(g.userData.pitchS??g.userData.pitch))*alpha;g.position.lerp(g.userData.targetPos,alpha);g.rotation.y+=Math.atan2(Math.sin(g.userData.yaw-g.rotation.y),Math.cos(g.userData.yaw-g.rotation.y))*alpha;g.userData.whiteLamp.target.position.set(-.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.yellowLamp.target.position.set(.12,1.55+Math.sin(g.userData.pitch)*9,-Math.cos(g.userData.pitch)*9);g.userData.whiteBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.yellowBeam.rotation.set(Math.PI/2+g.userData.pitch,0,0);g.userData.whiteLamp.target.updateMatrixWorld(true);g.userData.yellowLamp.target.updateMatrixWorld(true);}if(online&&!isBrain()&&onlineRoom?.status==='playing'){for(const m of monsters){if(m.netTarget){const a=1-Math.exp(-10*dt);m.group.position.lerp(m.netTarget,a);m.group.rotation.y+=Math.atan2(Math.sin((m.netYaw||0)-m.group.rotation.y),Math.cos((m.netYaw||0)-m.group.rotation.y))*a;}}}
@@ -2074,8 +2109,7 @@ function fitBeams(){ // kerucut berhenti di dinding
  page('cctv').innerHTML='<p>Ketuk gambar untuk memperbesar.</p><div id="hpCctv"></div>';
  page('cctv').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b)openCctv(+b.dataset.cam)});
  const show=k=>{panel.querySelector('.hp-home').style.display=k?'none':'flex';panel.querySelectorAll('section').forEach(s=>s.style.display=s.dataset.page===k?'block':'none')};
- panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app){if(butuhRouter(b.dataset.app)){showMessage('🔒 Nyalakan router dulu di dinding spawn.');return}show(b.dataset.app);panel.classList.toggle('lebar',b.dataset.app==='cctv'||b.dataset.app==='live'||b.dataset.app==='toko')}else if(b.classList.contains('hp-back')){show();panel.classList.remove('lebar')}});
- const butuhRouter=k=>(k==='pintu'||k==='laci')&&!tech.router;
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.app){show(b.dataset.app);panel.classList.toggle('lebar',b.dataset.app==='cctv'||b.dataset.app==='live'||b.dataset.app==='toko')}else if(b.classList.contains('hp-back')){show();panel.classList.remove('lebar')}});
  const btn=$('walkieBtn');btn.title='HP';btn.setAttribute('aria-label','HP');btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>';
  const dist=(x,z)=>{const p=cellPos(x,z);return Math.hypot(camera.position.x-p.x,camera.position.z-p.z).toFixed(1)+' m'};
  const set=(id,v)=>{const el=$(id);if(el.innerHTML!==v)el.innerHTML=v};
@@ -2102,10 +2136,7 @@ function fitBeams(){ // kerucut berhenti di dinding
  };
  setInterval(()=>{
   if(!started||panel.style.display==='none'||!panel.style.display)return;
-  for(const k of ['pintu','laci']){
-   const kunci=butuhRouter(k);panel.querySelector(`[data-app="${k}"]`).style.opacity=kunci?'.45':'';set('badge-'+k,kunci?'🔒':'');
-   const hal=panel.querySelector(`[data-page="${k}"]`);if(kunci&&hal.style.display==='block'){show();showMessage('📡 Router mati, menu terkunci.')}
-  }
+  for(const k of ['pintu','laci'])panel.querySelector(`[data-page="${k}"]`).classList.toggle('putus',!tech.router);
   const d=new Date();set('hpJam',String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
   const sig=$('dangerSignal');set('hpSignalText',(sig.title||'Belum ada sinyal.').replace(/</g,'&lt;'));
   const chase=monsters.filter(m=>!m.eliminated&&m.group.visible&&m.aggroTargetId).length,wait=monsters.filter(m=>m.eliminated).length;
@@ -2596,7 +2627,7 @@ function renderFeed(p,w,h){
  const lit=wallLamps.filter(l=>l.powered).sort((a,b)=>a.light.position.distanceToSquared(eye)-b.light.position.distanceToSquared(eye));
  lampPool.forEach((l,i)=>{l.intensity=lit[i]?lit[i].light.intensity:0;if(lit[i])l.position.copy(lit[i].light.position)});
  if(p.g)p.g.visible=false;
- if(!p.self){selfAv.g.visible=true;selfAv.g.position.set(camera.position.x,0,camera.position.z);selfAv.g.rotation.y=yaw;setArm(selfAv,tech.gear)}
+ if(!p.self){aturKarakter(selfAv.g,window.karakter);selfAv.g.visible=true;selfAv.g.position.set(camera.position.x,0,camera.position.z);selfAv.g.rotation.y=yaw;setArm(selfAv,tech.gear)}
  // render kecil di pojok kanvas utama agar ringan
  const pr=renderer.getPixelRatio(),vw=Math.min(innerWidth,w/pr),vh=Math.min(innerHeight,h/pr);
  renderer.setViewport(0,0,vw,vh);renderer.setScissor(0,0,vw,vh);renderer.setScissorTest(true);
@@ -3305,7 +3336,7 @@ body #jumpscare.show{z-index:40!important}
 
 // ===== kontak & kotak masuk =====
 {
- const mail='mailto:indonesiamerdeka0003@gmail.com?subject='+encodeURIComponent('Survei Pemain - LABIRIN 640 versi 1.1')+'&body='+encodeURIComponent('Nama/Nickname:\nJenis HP:\nMasalah yang dialami:\nSaran:\n');
+ const mail='mailto:indonesiamerdeka0003@gmail.com?subject='+encodeURIComponent('Survei Pemain - LABIRIN 640 versi 1.2')+'&body='+encodeURIComponent('Nama/Nickname:\nJenis HP:\nMasalah yang dialami:\nSaran:\n');
  document.head.insertAdjacentHTML('beforeend',`<style>
 .lb-kontak{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
 .lb-kontak>*{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;margin:0;width:auto;min-width:172px;box-sizing:border-box;padding:8px 16px 8px 9px;border-radius:12px;border:1px solid #e2bd6c;text-align:left;text-decoration:none;text-shadow:none;cursor:pointer;color:#fff3cf;box-shadow:0 4px 0 #000a,0 8px 18px #000b,inset 0 1px 0 #ffffff33;transition:transform .12s,filter .12s}
@@ -3373,6 +3404,25 @@ body #jumpscare.show{z-index:40!important}
   q('ibText').value='';last='';tab('Pesan');status('Pesan terkirim.');
  };
 }
+</script>
+<div id="rotasi"><h2>Putar layar ke mode landscape</h2><button type="button" id="btnRotasi">⟳ ROTASI LAYAR</button><small>Jika tidak berputar sendiri, miringkan HP secara manual.</small></div>
+<div id="trima"><div><h3>Terima kasih kepada</h3><p>ChatGPT<br>Claude AI<br>GitHub<br>Vercel<br>Supabase</p><button type="button">Tutup</button></div></div>
+<script type="module">
+const $=id=>document.getElementById(id);
+$('btnRotasi').onclick=async()=>{const e=document.documentElement;try{await (e.requestFullscreen||e.webkitRequestFullscreen)?.call(e);await screen.orientation.lock('landscape')}catch(x){}};
+const menu=document.createElement('div');menu.id='masukMenu';
+const kontak=document.querySelector('.lb-kontak');
+if(kontak){for(const el of [...kontak.children]){const label=el.querySelector('b').textContent;el.setAttribute('aria-label',label);el.title=label;el.innerHTML=el.querySelector('svg').outerHTML;menu.append(el)}kontak.remove()}
+menu.insertAdjacentHTML('beforeend','<button type="button" id="btnTrima" aria-label="Ucapan terima kasih" title="Ucapan terima kasih"><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/></svg></button>');
+document.querySelector('#start .intro').append(menu);
+$('btnTrima').onclick=()=>$('trima').style.display='flex';
+$('trima').querySelector('button').onclick=()=>$('trima').style.display='none';
+try{window.karakter=localStorage.getItem('karakter')}catch(x){}
+if(window.karakter!=='wanita')window.karakter='pria';
+document.querySelector('.lb-hero').insertAdjacentHTML('beforeend','<div class="lb-jk" role="group" aria-label="Pilih karakter"><button type="button" data-jk="pria">♂ PRIA</button><button type="button" data-jk="wanita">♀ WANITA</button></div>');
+const pilih=()=>document.querySelectorAll('.lb-jk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.jk===window.karakter));
+document.querySelectorAll('.lb-jk button').forEach(b=>b.onclick=()=>{window.karakter=b.dataset.jk;try{localStorage.setItem('karakter',window.karakter)}catch(x){}pilih()});
+pilih();
 </script>
 </body>
 </html>

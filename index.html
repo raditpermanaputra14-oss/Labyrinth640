@@ -3307,7 +3307,7 @@ function holdSpawn(){for(const m of monsters){if(!m.eliminated||!m.hiddenUntil)c
 const um0=updateMonsters;updateMonsters=function(dt,now){holdSpawn();um0(dt,now)};
 const lastNote={};const sn0=showMonsterNotice;
 showMonsterNotice=function(msg,ms){const k=/DALAM 30 DETIK/i.test(msg)?'a':/^MONSTER SPAWN/i.test(msg)?'b':'';if(k){if(Date.now()-(lastNote[k]||0)<4000)return;lastNote[k]=Date.now()}sn0(msg,ms)};
-document.head.insertAdjacentHTML('beforeend','<style>#v13{display:none;position:fixed;inset:0;z-index:30;background:#000d;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#e8dcc0;font:600 13px/1.5 system-ui;padding:10px;text-align:left}#v13 canvas{height:74vh;max-width:94vw;object-fit:contain;background:#05070a;border:1px solid #6b5a30}#v13 ol{max-width:520px;max-height:74vh;overflow:auto;margin:0}#v13 button,#caraBtn{padding:9px 18px;border-radius:9px;border:1px solid #e2b95c;background:#1a130a;color:#ffe3a0;font:800 13px system-ui}#craft{display:none;position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:20;width:220px;text-align:center;color:#ffe3a0;font:800 12px system-ui;background:#000c;padding:8px;border-radius:10px}#craft progress{width:100%}body.di-spawn #chatBtn{display:grid!important}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#v13{display:none;position:fixed;inset:0;z-index:30;background:#000d;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#e8dcc0;font:600 13px/1.5 system-ui;padding:10px;text-align:left}#v13 canvas{height:74vh;max-width:94vw;object-fit:contain;background:#05070a;border:1px solid #6b5a30}#v13 ol{max-width:520px;max-height:74vh;overflow:auto;margin:0}#v13 button,#caraBtn{padding:9px 18px;border-radius:9px;border:1px solid #e2b95c;background:#1a130a;color:#ffe3a0;font:800 13px system-ui}#craft{display:none;position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:20;width:220px;text-align:center;color:#ffe3a0;font:800 12px system-ui;background:#000c;padding:8px;border-radius:10px}#craft progress{width:100%}body.di-spawn.g-ht #chatBtn{display:grid!important}</style>');
 document.body.insertAdjacentHTML('beforeend','<div id="v13"><div id="v13body"></div><button id="v13x">Tutup</button></div><div id="craft">MEMBUAT…<progress max="100" value="0"></progress></div>');
 const modal=el=>{$('v13body').replaceChildren(el);$('v13').style.display='flex';releaseStick();releaseLook();document.exitPointerLock?.()};
 $('v13x').onclick=e=>{e.stopPropagation();$('v13').style.display='none'};
@@ -3604,7 +3604,7 @@ body #jumpscare.show{z-index:40!important}
     const pass=q('ibDelPass').value;if(!pass){status('Isi kata sandi di atas untuk menghapus.');q('ibDelPass').focus();return}
     if(!confirm('Hapus pesan ini untuk semua pemain?'))return;
     del.disabled=true;const {error}=await supabase.rpc('hapus_pesan',{p_sandi:pass,p_id:m.id});del.disabled=false;
-    if(error){status(fail(error));return}status('Pesan dihapus.');load();
+    if(error){status(fail(error));return}status('Pesan dihapus.');load();muatBerita();
    };
    c.append(el('b',m.sender),el('p',m.message),el('small',time(d,'Asia/Jakarta')+' WIB'),el('small',time(d,'UTC')+' UTC'),del);return c;
   }):[el('div','Belum ada pesan.')]));
@@ -3624,8 +3624,36 @@ body #jumpscare.show{z-index:40!important}
   if(!name||!text||!pass){status('Isi nama, pesan, dan kata sandi.');return}
   q('ibSend').disabled=true;const {error}=await supabase.rpc('kirim_pesan',{p_sandi:pass,p_nama:name,p_pesan:text});q('ibSend').disabled=false;
   if(error){status(fail(error));return}
-  q('ibText').value='';last='';tab('Pesan');status('Pesan terkirim.');
+  q('ibText').value='';last='';tab('Pesan');status('Pesan terkirim.');muatBerita();
  };
+ // ===== berita terbaru di lobi: diambil dari pesan inbox =====
+ document.head.insertAdjacentHTML('beforeend',`<style>
+#berita{display:none;align-self:flex-start;flex:none;box-sizing:border-box;width:min(440px,100%);margin:0 0 10px;padding:8px 12px;text-align:left;font-family:system-ui;color:#f3e6cc;background:#0a0d12e6;border:1px solid #c9a35a;border-radius:8px;cursor:pointer}
+#berita b{display:block;font-size:12px;color:#ffd447}
+#berita span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35;margin:3px 0;overflow-wrap:anywhere}
+#berita small{display:block;font-size:11px;color:#9fb0c6}
+</style>`);
+ q('lbCap').insertAdjacentHTML('beforebegin','<button type="button" id="berita"><b>📢 Berita terbaru</b><span></span><small></small></button>');
+ const berita=q('berita'),diLobi=()=>q('onlinePanel').style.display==='flex';
+ let daftar=[],urut=0,tampil=false;
+ function lukisBerita(){
+  const m=daftar[urut%daftar.length];
+  berita.style.display=m?'block':'none';if(!m)return;
+  berita.querySelector('span').textContent=m.message;
+  berita.querySelector('small').textContent=m.sender+', '+time(new Date(m.created_at),'Asia/Jakarta')+' WIB';
+ }
+ async function muatBerita(){
+  const {data,error}=await supabase.from('maze_messages').select('sender,message,created_at').order('created_at',{ascending:false}).limit(5);
+  if(error){console.warn('Berita:',error.message);return}
+  daftar=data;urut=0;lukisBerita();
+ }
+ // muat saat masuk lobi, segarkan tiap 30 detik
+ const cekLobi=()=>{const on=diLobi();if(on&&!tampil)muatBerita();tampil=on};
+ new MutationObserver(cekLobi).observe(q('onlinePanel'),{attributes:true,attributeFilter:['style']});
+ cekLobi();
+ setInterval(()=>{if(diLobi()&&daftar.length>1){urut++;lukisBerita()}},6000);
+ setInterval(()=>{if(diLobi())muatBerita()},30000);
+ berita.onclick=()=>q('inboxBtn').click();
 }
 </script>
 <div id="rotasi"><h2>Putar layar ke mode landscape</h2><button type="button" id="btnRotasi">⟳ ROTASI LAYAR</button><small>Jika tidak berputar sendiri, miringkan HP secara manual.</small></div>

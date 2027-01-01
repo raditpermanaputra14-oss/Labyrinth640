@@ -3348,6 +3348,20 @@ setInterval(()=>{
  if(a===.1||a===.012)ambient.intensity=!lit&&inSpawnRoom(camera.position.x,camera.position.z)?.012:.1;
 },200);
 
+// ===== vision map baru terbuka setelah listrik menyala =====
+const rv0=revealMap;revealMap=function(){if(tech.lever)rv0()};
+const dm0=drawMap;drawMap=function(){
+ if(tech.lever)return dm0();
+ if($('mapPanel').style.display!=='block')return;
+ const c=$('map'),g=c.getContext('2d'),k=c.width/N,[x,z]=cellFromWorld(camera.position.x,camera.position.z);
+ g.fillStyle='#03070c';g.fillRect(0,0,c.width,c.height);g.fillStyle='#fff';g.beginPath();g.arc((x+.5)*k,(z+.5)*k,k*.4,0,7);g.fill();
+};
+let seenLever=false;
+setInterval(()=>{
+ if(!started||tech.lever===seenLever)return;seenLever=tech.lever;
+ if(seenLever)setTimeout(()=>{if(!tech.lever||won)return;feedCard('info','#63c7ff','','VISION MAP TERBUKA','Peta mulai merekam jalur yang kamu jelajahi.',4500);feedSound('door','#63c7ff');drawMap()},1200);
+},300);
+
 rebuild();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 

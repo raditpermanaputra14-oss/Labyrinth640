@@ -3234,7 +3234,7 @@ const HOLD=9e14;var techReady=true,genIdx=0;
 function genCount(){return [0,1,2,3].filter(i=>tech['g'+i]).length}
 function spawnLit(){return wallLamps.some(l=>l.spawn&&l.powered)}
 const abil=()=>tech.t>0&&Date.now()>=tech.t+210000;
-function holdSpawn(){for(const m of monsters){if(!m.eliminated||!m.hiddenUntil)continue;if(!abil())m.hiddenUntil=9e15;else if(m.hiddenUntil>=HOLD)m.hiddenUntil=tech.t+330000}}
+function holdSpawn(){for(const m of monsters){if(!m.eliminated||!m.hiddenUntil)continue;if(!abil())m.hiddenUntil=9e15;else if(m.hiddenUntil>=HOLD)m.hiddenUntil=tech.t+210000}}
 const um0=updateMonsters;updateMonsters=function(dt,now){holdSpawn();um0(dt,now)};
 const lastNote={};const sn0=showMonsterNotice;
 showMonsterNotice=function(msg,ms){const k=/DALAM 30 DETIK/i.test(msg)?'a':/^MONSTER SPAWN/i.test(msg)?'b':'';if(k){if(Date.now()-(lastNote[k]||0)<4000)return;lastNote[k]=Date.now()}sn0(msg,ms)};

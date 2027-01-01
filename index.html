@@ -435,7 +435,7 @@ section.putus .isi:after{content:"📡 NO CONNECTION";display:block;text-align:c
 </div>
 <div id="welcome"><div class="intro"><h1>SELAMAT DATANG DI GAME LABIRIN.</h1><p>Tujuanmu hanya satu, keluar.<br>Masuklah ke pintu keluar agar bisa menyelesaikan game dengan menggunakan kunci pintu keluar. Kunci pintu keluar hanya ada di dalam salah satu ruangan besar yang terkunci oleh kunci berwarna. Kunci berwarna bisa kamu temukan di luar ruangan.<br><b>Gunakan senter kuning dan mendekatlah ke area terang untuk menghindari monster.</b><br>Selamat bermain.</p><h2 style="letter-spacing:.25em;margin:18px 0 4px">AEC</h2><button id="learnBtn">PELAJARI</button></div></div>
 <div id="finish"><div class="intro"><h1>MAP SELESAI</h1><p id="finishText">Satu permainan telah selesai.</p><button id="againBtn">MULAI LAGI</button></div></div>
-<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.3</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>MULAI BERMAIN</h1><p>Tulis nickname dulu, untuk mode online maupun offline.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">BUAT PERMAINAN</button><button id="offlineMode" class="wide" style="background:#263447">MAIN OFFLINE</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
+<div id="onlinePanel"><div class="lb-hero"><h1>LABIRIN<em>640</em></h1><div class="lb-ver" style="margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.2em;color:#ffd447">versi 1.3</div><p>Bangunan tua yang penuh misteri. Temukan jalan keluarnya.</p><div id="lbCap" aria-live="polite"></div></div><div class="intro"><div class="lb-aec">Captain Electronic Art</div><h1>PILIH MODE</h1><p>Tulis nickname dulu, untuk mode online maupun solo.</p><input id="nicknameInput" maxlength="18" placeholder="Nickname" autocomplete="nickname"><button id="createOnline" class="wide">MODE ONLINE</button><button id="offlineMode" class="wide" style="background:#263447">MODE SOLO</button><p style="margin:12px 0 2px">atau gabung menggunakan kode permainan</p><input id="roomCodeInput" maxlength="6" placeholder="KODE 6 KARAKTER" style="text-transform:uppercase"><button id="joinOnline" class="wide">GABUNG PERMAINAN</button><button id="backOnline" class="wide" style="background:#263447">KEMBALI</button><p id="onlineError" style="color:#ff9b9b;min-height:20px"></p></div></div>
 <div id="onlineInfo"></div><div id="chatPanel"><div style="display:flex;justify-content:space-between;align-items:center"><b>💬 PESAN PEMAIN</b><button id="chatClose" style="padding:4px 9px">✕</button></div><div id="chatMessages"><div style="color:#9fb2c9">Belum ada pesan.</div></div><div id="chatComposer"><input id="chatInput" maxlength="180" placeholder="Tulis pesan…"><button id="chatSend">KIRIM</button></div></div><button id="hostStart">MULAI PERMAINAN</button>
 <div id="rotate"><div><div style="font-size:42px">📱 ↻</div><h2>Putar HP ke mode landscape</h2><p>Game dirancang untuk layar 16:9 mendatar.<br>Kalau layar tidak berputar sendiri, buka game di Chrome atau nyalakan rotasi otomatis.</p></div></div>
 <script type="module">
@@ -2104,7 +2104,7 @@ function fitBeams(){ // kerucut berhenti di dinding
  ${apps.map(([k,i,n])=>`<section data-page="${k}"><button class="hp-back">‹ Kembali</button><h4>${i} ${n}</h4><div class="isi"></div></section>`).join('')}</div>`;
  const page=k=>panel.querySelector(`[data-page="${k}"] .isi`);
  page('sinyal').innerHTML='<div id="dangerSignal"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i></div></div><div id="signalValue" class="signal-caption">NONE</div><p id="hpSignalText">Belum ada sinyal.</p>';
- page('generator').innerHTML='<div class="besar" id="hpGen">NONE</div><p id="hpGenText"></p>';
+ page('generator').innerHTML='<div id="hpGen"></div><p id="hpGenText"></p>';
  page('jumlah').innerHTML='<div id="chasingCount">MONSTER MENGEJAR: 0</div><div id="hpChasers"></div>';
  page('pintu').innerHTML='<div class="besar" id="hpExit">—</div><p id="hpExitText"></p><h5>Pintu terkunci</h5>';page('pintu').appendChild(doorList);
  page('laci').innerHTML='<div id="hpDrawers"></div>';
@@ -3262,7 +3262,6 @@ function craft(){
 const tn0=techNearby;
 techNearby=function(){const out=tn0().filter(o=>o.kind!=='gen');
  if(genParts&&!waitingHost())genParts.gens.forEach((q,i)=>{const d=flatDist(q.x,q.z);if(d<2.3)out.push({kind:'gen',data:{x:'gen'+i+(tech['f'+i]?1:0)+(tech['g'+i]?1:0),z:0,i,txt:tech['g'+i]?'⚙️ CEK GENERATOR':tech['f'+i]?'⚙️ NYALAKAN GENERATOR':'⛽ ISI BENSIN'},dist:d})});
- const s0=cellPos(1,1),d=flatDist(s0.x-CELL/2,s0.z);if(d<2.2)out.push({kind:'genmap',data:{x:'genmap',z:0},dist:d});
  return out};
 const tg0=takeGear;
 takeGear=function(key){
@@ -3281,11 +3280,34 @@ interact=function(){
  in0();
 };
 { // poster peta di dinding spawn
- const addPoster=()=>{const s0=cellPos(1,1),t=canvasTex(256,192),g=t.g;g.fillStyle='#0a0d12';g.fillRect(0,0,256,192);g.strokeStyle='#e2b95c';g.lineWidth=6;g.strokeRect(4,4,248,184);g.fillStyle='#ffe3a0';g.textAlign='center';g.font='900 28px system-ui';g.fillText('PETA GENERATOR',128,80);g.fillText('& TUAS LISTRIK',128,118);g.font='700 20px system-ui';g.fillText('ketuk untuk membuka',128,162);t.t.needsUpdate=true;
-  const m=mk(new THREE.PlaneGeometry(1.5,1.12),new THREE.MeshBasicMaterial({map:t.t}),s0.x-CELL/2+.03,1.7,s0.z);m.rotation.y=Math.PI/2;m.material.userData.poster=true;propGroup.add(m)};
+ const addPoster=()=>{const s0=cellPos(1,1),t=canvasTex(384,288);
+  const m=mk(new THREE.PlaneGeometry(1.9,1.43),new THREE.MeshBasicMaterial({map:t.t}),s0.x-CELL/2+.03,1.7,s0.z);m.rotation.y=Math.PI/2;m.material.userData.tulisan=true;propGroup.add(m);tabel=t;lukisTabel();muatJuara()};
  const rb=rebuild;rebuild=function(){seenG=[];phase=0;$('v13').style.display='none';rb();Object.assign(tech,{bensin:0,t:0,f0:false,f1:false,f2:false,f3:false,g0:false,g1:false,g2:false,g3:false});addPoster();paintPower();updateBattery()};
 }
 var seenG=[],phase=0;
+var tabel=null;
+const bacaLokal=()=>{try{return JSON.parse(localStorage.getItem('labirin640-juara'))||[]}catch{return []}};
+const gabung=(...l)=>[...new Map(l.flat().filter(x=>x&&x.n&&x.t).map(x=>[x.n+x.t,x])).values()].sort((a,b)=>b.t-a.t).slice(0,3);
+function simpanLokal(l){try{localStorage.setItem('labirin640-juara',JSON.stringify(l))}catch{}}
+function lukisTabel(){
+ if(!tabel)return;const {g,t}=tabel,l=bacaLokal();g.fillStyle='#0a0d12';g.fillRect(0,0,384,288);g.strokeStyle='#e2b95c';g.lineWidth=7;g.strokeRect(5,5,374,278);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe3a0';g.font='900 28px system-ui';g.fillText('PEMAIN YANG TAMAT',192,42,350);g.font='800 30px system-ui';
+ [0,1,2].forEach(i=>{const y=112+i*62;g.strokeStyle='#6b5a30';g.lineWidth=2;g.strokeRect(22,y-28,340,56);g.fillStyle='#fff';g.textAlign='left';g.font='800 28px system-ui';g.fillText((i+1)+'.  '+(l[i]?l[i].n:'—'),42,l[i]?.m?y-9:y,300);if(l[i]?.m){g.fillStyle='#8cc8ff';g.font='700 18px system-ui';g.fillText('mode online',80,y+17)}});t.needsUpdate=true;
+}
+async function muatJuara(baru=[]){
+ let l=gabung(baru,bacaLokal());simpanLokal(l);lukisTabel();
+ try{
+  if(baru.length){const {error}=await supabase.from('maze_juara').insert(baru.map(x=>({nickname:x.n,mode:x.m?'online':'solo',finished_at:new Date(x.t).toISOString()})));if(error)throw error}
+  const {data,error}=await supabase.from('maze_juara').select('nickname,mode,finished_at').order('finished_at',{ascending:false}).limit(3);if(error)throw error;
+  l=gabung(l,data.map(r=>({n:r.nickname,t:Date.parse(r.finished_at),m:r.mode==='online'?'online':''})));simpanLokal(l);lukisTabel();
+ }catch(err){console.warn('Tabel pemain:',err.message)}
+}
+const we0=winEnding;winEnding=function(opener){
+ if(!won&&(!online||opener)){let nama=nickname||document.getElementById('nicknameInput').value.trim()||'Pemain';
+  if(online&&!isHost){const h=remotePlayers.get(onlineRoom?.host_id)?.userData;nama=h?.nickname||h?.name||'Host'}
+  muatJuara([{n:String(nama).slice(0,18),t:Date.now(),m:online?'online':''}])}
+ we0(opener);
+};
 setInterval(()=>{
  document.body.classList.toggle('di-spawn',online&&started&&inSpawnRoom(camera.position.x,camera.position.z));
  if(!started||won)return;holdSpawn();
@@ -3296,14 +3318,12 @@ setInterval(()=>{
    if(p===1){showMonsterNotice('SESUATU SALAH DENGAN TEMPAT INI, HATI-HATI DALAM 3 MENIT!',6000);playMazeEventSfx('eliminated')}
    else if(p===2){feedCard('soon','#ffae2b','','MONSTER SPAWN DALAM 30 DETIK','Cari tempat aman!',5000,tech.t+210000);playMazeEventSfx('spawn30')}
    else showMonsterNotice('MONSTER SPAWN!',3000)}}
- const out=$('hpGen');if(!out)return;const me=cellFromWorld(camera.position.x,camera.position.z);let best=Infinity,n=0;
- genCells.forEach((q,i)=>{if(tech['g'+i])return;const r=findPath(me[0],me[1],q.x,q.z);if(r&&r.length<best){best=r.length;n=i+1}});
- const near=best<=14,lv=near?Math.min(5,Math.ceil((15-best)/3)):0;
- out.textContent=near?'▮'.repeat(Math.max(1,lv))+'▯'.repeat(5-Math.max(1,lv)):'NONE';
- $('hpGenText').textContent=(near?'Generator '+n+' sekitar '+Math.round(best*CELL)+' m':'Tidak ada sinyal generator.')+' • '+genCount()+'/4 menyala';
+ const out=$('hpGen');if(!out)return;const me=cellFromWorld(camera.position.x,camera.position.z);
+ out.innerHTML=genCells.map((q,i)=>{const r=findPath(me[0],me[1],q.x,q.z);return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font:700 13px system-ui"><span>Generator '+(i+1)+(tech['g'+i]?' ✅':'')+'</span><b>'+(r?Math.round(r.length*CELL)+' m':'—')+'</b></div>'}).join('');
+ $('hpGenText').textContent=genCount()+'/4 menyala';
 },300);
 { const b=document.createElement('button');b.id='caraBtn';b.type='button';b.textContent='📖 Cara main';$('lbCap').before(b);
- b.onclick=e=>{e.stopPropagation();const o=document.createElement('ol');o.innerHTML=['Ambil ransel, senter, dan HP di meja spawn.','Buka peta generator di dinding spawn.','Ambil bensin (maksimal 2), isi 4 generator, lalu nyalakan. Menu Generator di HP membantu mencari.','Tarik tuas listrik di mesin besar dekat pintu keluar.','Buat aki di mesin dan nyalakan lampu.','Cari kunci warna di laci, buka ruangan, temukan kunci keluar.','Buka pintu keluar. Setelah 4 generator menyala, waspada: monster bisa muncul lagi.'].map(t=>'<li>'+t+'</li>').join('');modal(o)}}
+ b.onclick=e=>{e.stopPropagation();const o=document.createElement('ol');o.innerHTML=['Ambil ransel, senter, dan HP di meja spawn.','Ambil bensin (maksimal 2), isi 4 generator, lalu nyalakan. Menu Generator di HP membantu mencari.','Tarik tuas listrik di mesin besar dekat pintu keluar.','Buat aki di mesin dan nyalakan lampu.','Cari kunci warna di laci, buka ruangan, temukan kunci keluar.','Buka pintu keluar. Setelah 4 generator menyala, waspada: monster bisa muncul lagi.'].map(t=>'<li>'+t+'</li>').join('');modal(o)}}
 
 // ===== ruang spawn gelap selama lampunya belum dinyalakan =====
 const dimBase=new WeakMap();let dimFor=null,dimLit=null;

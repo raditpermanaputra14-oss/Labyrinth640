@@ -3641,10 +3641,8 @@ body #jumpscare.show{z-index:40!important}
 #berita h2{margin:0 0 12px;font:900 clamp(20px,5vmin,34px) Georgia,serif;color:#ffd447;text-shadow:0 3px 0 #3a0a0a}
 #berita p{margin:0 0 12px;font-size:clamp(15px,3.4vmin,21px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #berita small{font-size:11px;color:#9fb0c6}
-#beritaBtn{position:fixed;left:10px;top:10px;z-index:3;width:auto;margin:0;padding:7px 11px;font:700 12px system-ui;color:#ffe3a0;background:#0a0d12e6;border:1px solid #c9a35a;border-radius:8px}
 </style>`);
  document.body.insertAdjacentHTML('beforeend',`<div id="berita" role="dialog" aria-modal="true" aria-label="Berita dan event"><div class="bingkai"><header>📢 BERITA & EVENT<button type="button" id="bTutup" aria-label="Tutup">✕</button></header><div class="isi"><nav></nav><article><div><h2></h2><p></p><small></small></div></article></div></div></div>`);
- q('onlinePanel').insertAdjacentHTML('beforeend','<button type="button" id="beritaBtn">📢 Berita</button>');
  const berita=q('berita'),diLobi=()=>q('onlinePanel').style.display==='flex';
  const bawaan={sender:'LABIRIN640',message:'Selamat datang! Temukan kunci berwarna, buka ruangan terkunci, lalu cari jalan keluar. Jelajahi bersama sampai 4 pemain.'};
  let daftar=[bawaan],urut=0,tampil=false,putar=0;
@@ -3669,12 +3667,11 @@ body #jumpscare.show{z-index:40!important}
   berita.style.display='flex';pilihBerita(0);
   clearInterval(putar);if(daftar.length>1)putar=setInterval(()=>pilihBerita((urut+1)%daftar.length),6000);
  }
- // muncul sekali saat pertama masuk lobi; bisa dibuka lagi lewat tombol Berita
+ // muncul sekali saat pertama masuk lobi
  const cekLobi=()=>{if(!diLobi())tutupBerita();else if(!tampil){tampil=true;bukaBerita()}};
  new MutationObserver(cekLobi).observe(q('onlinePanel'),{attributes:true,attributeFilter:['style']});
  cekLobi();
  q('bTutup').onclick=tutupBerita;
- q('beritaBtn').onclick=bukaBerita;
 }
 </script>
 <div id="rotasi"><h2>Putar layar ke mode landscape</h2><button type="button" id="btnRotasi">⟳ ROTASI LAYAR</button><small>Jika tidak berputar sendiri, miringkan HP secara manual.</small></div>
